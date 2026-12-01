@@ -1,0 +1,146 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#0E1116;overflow:hidden}canvas{display:block}</style>
+</head><body><canvas id="c"></canvas>
+<script>
+// 片頭 B 版：乾淨大字動態排版（深色 + 橘青），總長 5 秒，render(t)
+const q = new URLSearchParams(location.search);
+const W = +(q.get('w') || 1920), H = +(q.get('h') || 1080);
+const cv = document.getElementById('c'); cv.width = W; cv.height = H;
+const g = cv.getContext('2d');
+const TEAL = '#2EC4B6', ORANGE = '#FF7A1A', WHITE = '#F5F5F5';
+const FONT = '"WenQuanYi Zen Hei","Noto Sans TC",sans-serif';
+const S = Math.min(W / 1920, H / 1080), cx = W / 2, cy = H / 2;
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const easeOut = x => 1 - Math.pow(1 - x, 3);
+const back = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+const lerp = (a, b, k) => a + (b - a) * k;
+
+// floating blurred chips (depth of field)
+const CHIPS = [
+  ['自動剪輯', -.36, -.34, .9], ['Prompt', .30, -.38, .6], ['AI 動畫', .38, -.08, 1.2], ['實測', -.42, .02, .5],
+  ['Agent', -.30, .34, 1.0], ['省時間', .27, .36, .7], ['教學', .02, -.42, 1.4], ['免費資源', .43, .22, .45],
+  ['Workflow', -.08, .44, 1.3], ['比較', -.46, -.16, 1.1]
+];
+
+function bg(t) {
+  g.fillStyle = '#0B0E13'; g.fillRect(0, 0, W, H);
+  const dx = Math.sin(t * .6) * 60 * S;
+  const a = g.createRadialGradient(W * .18 + dx, H * .2, 0, W * .18 + dx, H * .2, W * .55);
+  a.addColorStop(0, 'rgba(255,122,26,.32)'); a.addColorStop(1, 'rgba(255,122,26,0)');
+  g.fillStyle = a; g.fillRect(0, 0, W, H);
+  const b = g.createRadialGradient(W * .85 - dx, H * .85, 0, W * .85 - dx, H * .85, W * .6);
+  b.addColorStop(0, 'rgba(46,196,182,.30)'); b.addColorStop(1, 'rgba(46,196,182,0)');
+  g.fillStyle = b; g.fillRect(0, 0, W, H);
+}
+
+function pill(x, y, text, fs, fg, bgc, stroke, alpha = 1) {
+  g.save(); g.globalAlpha = alpha; g.font = `700 ${fs}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const w = g.measureText(text).width + fs * 1.4, h = fs * 1.8;
+  g.fillStyle = bgc; g.strokeStyle = stroke; g.lineWidth = 2 * S;
+  g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, h / 2); g.fill(); if (stroke) g.stroke();
+  g.fillStyle = fg; g.fillText(text, x, y + fs * .05); g.restore();
+}
+
+function render(t) {
+  g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'none';
+  bg(t);
+  const zoom = 1 + .06 * ease(prog(t, 0, 5));
+  g.setTransform(zoom, 0, 0, zoom, cx * (1 - zoom), cy * (1 - zoom));
+
+  // chips: come from depth, blur by depth
+  CHIPS.forEach(([txt, fx, fy, depth], i) => {
+    const k = easeOut(prog(t, .1 + i * .06, 1.2 + i * .06));
+    if (k <= 0) return;
+    const drift = Math.sin(t * .8 + i) * 12 * S;
+    const x = cx + fx * W * lerp(.6, 1, k), y = cy + fy * H * lerp(.6, 1, k) + drift;
+    const blur = Math.abs(depth - 1) * 10 * S + (1 - k) * 14 * S;
+    const fade = 1 - .5 * prog(t, 1.6, 2.4);
+    g.save(); g.filter = `blur(${blur.toFixed(1)}px)`;
+    pill(x, y, '● ' + txt, 26 * S * depth, 'rgba(245,245,245,.85)', 'rgba(22,32,42,.75)', 'rgba(46,196,182,.5)', k * fade * (depth > 1 ? .7 : .9));
+    g.restore();
+  });
+  g.filter = 'none';
+
+  // top tag
+  const tg = back(prog(t, 1.5, 1.9));
+  if (tg > 0) pill(cx, cy - 175 * S, 'AI 工具・實測・教學', 34 * S, WHITE, '#16202A', 'rgba(46,196,182,.8)', clamp(tg));
+
+  // title slam-in with blur → sharp
+  const ti = prog(t, .9, 1.5);
+  if (ti > 0) {
+    const k = easeOut(ti), sc = lerp(1.35, 1, k);
+    const fs = 210 * S, y = cy - 10 * S;
+    g.save(); g.translate(cx, y); g.scale(sc, sc);
+    g.filter = `blur(${((1 - k) * 18 * S).toFixed(1)}px)`; g.globalAlpha = k;
+    g.font = `900 ${fs}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left';
+    const a = 'AI', b = '問我就對了', gap = 20 * S;
+    const wa = g.measureText(a).width, wb = g.measureText(b).width, total = wa + gap + wb;
+    // highlighter marker behind 就對了
+    const hm = ease(prog(t, 1.9, 2.4));
+    if (hm > 0) {
+      const w3 = g.measureText('問我').width, w4 = g.measureText('就對了').width;
+      const hx = -total / 2 + wa + gap + w3;
+      g.fillStyle = 'rgba(46,196,182,.45)';
+      g.fillRect(hx - 10 * S, fs * .08, (w4 + 20 * S) * hm, fs * .34);
+    }
+    g.shadowBlur = 30 * S;
+    g.shadowColor = 'rgba(255,122,26,.7)'; g.fillStyle = ORANGE; g.fillText(a, -total / 2, 0);
+    g.shadowColor = 'rgba(0,0,0,.6)'; g.fillStyle = WHITE; g.fillText(b, -total / 2 + wa + gap, 0);
+    g.restore(); g.filter = 'none';
+    // underline
+    const ul = ease(prog(t, 1.4, 1.9));
+    g.save(); g.fillStyle = WHITE; g.globalAlpha = .9;
+    g.font = `900 ${fs}px ${FONT}`;
+    const total2 = g.measureText('AI').width + 20 * S + g.measureText('問我就對了').width;
+    g.fillRect(cx - total2 / 2, y + fs * .62, total2 * ul, 5 * S); g.restore();
+  }
+
+  // spaced english line
+  const en = 'ASK  ME  BEFORE  YOU  ASK  AI';
+  const ek = prog(t, 2.2, 3.0);
+  if (ek > 0) {
+    g.save(); g.font = `700 ${30 * S}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(245,245,245,.75)';
+    const n = Math.floor(en.length * ek);
+    g.letterSpacing = `${10 * S}px`;
+    g.fillText(en.slice(0, n), cx, cy + 165 * S); g.restore();
+  }
+
+  // hand-drawn arrow + check + 來，開箱！
+  const ar = ease(prog(t, 3.0, 3.6));
+  if (ar > 0) {
+    g.save(); g.strokeStyle = ORANGE; g.lineWidth = 7 * S; g.lineCap = 'round'; g.lineJoin = 'round';
+    const x0 = cx - 360 * S, x1 = cx + 170 * S, y0 = cy + 270 * S;
+    g.beginPath();
+    for (let i = 0; i <= 60 * ar; i++) { const u = i / 60; const x = lerp(x0, x1, u), y = y0 + Math.sin(u * 9) * 5 * S; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+    if (ar > .95) { g.beginPath(); g.moveTo(x1 - 30 * S, y0 - 24 * S); g.lineTo(x1 + 4 * S, y0 + 2 * S); g.lineTo(x1 - 30 * S, y0 + 26 * S); g.stroke(); }
+    g.restore();
+  }
+  const ok = back(prog(t, 3.5, 3.9));
+  if (ok > 0) pill(cx + 330 * S, cy + 270 * S, '✓ 來，開箱！', 40 * S, '#0B0E13', TEAL, null, clamp(ok));
+
+  // hexagon iris wipe out
+  const wp = ease(prog(t, 4.3, 5.0));
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  if (wp > 0) {
+    const r = lerp(W * .9, 0, wp);
+    g.save(); g.fillStyle = '#0B0E13'; g.beginPath(); g.rect(0, 0, W, H);
+    for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.closePath(); g.fill('evenodd');
+    g.strokeStyle = TEAL; g.lineWidth = 6 * S; g.beginPath();
+    for (let i = 0; i <= 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke(); g.restore();
+  }
+  // logo bottom-right
+  g.save(); g.globalAlpha = .8 * (1 - wp); g.strokeStyle = TEAL; g.lineWidth = 3 * S;
+  g.beginPath(); g.roundRect(W - 120 * S, H - 110 * S, 64 * S, 48 * S, 6 * S); g.stroke();
+  g.strokeStyle = ORANGE; g.beginPath(); g.moveTo(W - 120 * S, H - 110 * S); g.lineTo(W - 136 * S, H - 132 * S);
+  g.moveTo(W - 56 * S, H - 110 * S); g.lineTo(W - 40 * S, H - 132 * S); g.stroke(); g.restore();
+}
+window.render = render;
+render(+(q.get('t') || 0));
+</script></body></html>
