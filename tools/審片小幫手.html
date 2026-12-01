@@ -6,220 +6,276 @@
 <title>審片小幫手</title>
 <!--
   審片小幫手 — AI問我就對了
-  用法：在 Windows 上用 Chrome 或 Edge 打開這個檔案 → 按「選擇影片」或把影片拖進來。
+  用法：Windows 上用 Chrome 或 Edge 打開這個檔案 → 按「換影片」或把影片拖進來。
+  或讓 Claude Code 執行 tools/review_server.py 直接給連結（影片和字幕自動載入）。
   單一檔案、不連網、不上傳任何東西；進度只存在這台電腦的瀏覽器裡。
 -->
 <style>
 :root{
-  --bg:#0E1116; --panel:#16202A; --panel2:#1C2834; --line:#2A3846;
-  --orange:#FF7A1A; --teal:#2EC4B6; --text:#F5F5F5; --mute:#8D9AA6; --red:#FF4D4D;
+  --bg:#0E1116; --panel:#16202A; --panel2:#1C2834; --deep:#0B0F14; --line:#2A3846;
+  --orange:#FF7A1A; --teal:#2EC4B6; --text:#F5F5F5; --mute:#8D9AA6; --red:#FF4D4D; --wave:#3F4C59;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
-  font-family:"Microsoft JhengHei","微軟正黑體","PingFang TC","Noto Sans TC",system-ui,sans-serif;font-size:14px}
-button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);
-  border-radius:8px;padding:6px 10px;cursor:pointer;white-space:nowrap}
+  font-family:"Microsoft JhengHei","微軟正黑體","PingFang TC","Noto Sans TC",system-ui,sans-serif;font-size:13px}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap}
 button:hover{border-color:var(--teal)}
-button.primary{background:var(--orange);border-color:var(--orange);color:#111;font-weight:700}
-button.primary:hover{filter:brightness(1.08)}
+button:disabled{opacity:.4;cursor:default;border-color:var(--line)}
 button.on{background:var(--teal);border-color:var(--teal);color:#0E1116;font-weight:700}
-button.danger:hover{border-color:var(--red);color:var(--red)}
-kbd{background:#0B0F14;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:12px;font-family:Consolas,monospace}
-.primary kbd{background:rgba(0,0,0,.18);color:#111;border-color:rgba(0,0,0,.35)}
+button.go{background:var(--orange);border-color:var(--orange);color:#111;font-weight:700}
+button.cut{border-color:rgba(255,77,77,.5);color:#ffb3b3;background:rgba(255,77,77,.12)}
+button.cut.ready{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+kbd{background:var(--deep);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;font-size:11px;font-family:Consolas,monospace;color:var(--orange)}
 .mono{font-family:Consolas,"Cascadia Mono",monospace}
+.mute{color:var(--mute)}
+.hl{color:var(--orange)}
+input[type=file]{display:none}
+input[type=range]{accent-color:var(--orange);width:110px;vertical-align:middle}
 
 #app{display:grid;grid-template-rows:auto 1fr;height:100vh}
-header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;margin-right:6px}
-.brand .box{width:26px;height:26px;border-radius:6px;background:var(--orange);display:grid;place-items:center;color:#111;font-size:15px}
-.brand small{color:var(--teal);font-weight:600;font-size:12px}
-#videoName{color:var(--mute);max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--panel);border-bottom:2px solid var(--orange)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px}
+.brand .box{width:24px;height:24px;border-radius:6px;background:var(--orange);display:grid;place-items:center;color:#111;font-size:13px}
+.tag-line{margin-left:auto;color:var(--mute);font-size:12px}
+
+main{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:12px;padding:12px;min-height:0}
+.col{min-height:0;display:flex;flex-direction:column;gap:10px}
+#left{overflow:auto}
+#right{overflow:hidden}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .spacer{flex:1}
+.title{font-weight:700;display:flex;align-items:center;gap:6px}
+.badge{display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:var(--orange);color:#111;font-size:11px;font-weight:700;text-align:center}
+.badge.off{background:var(--panel2);color:var(--mute)}
+.chip{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 6px}
 
-main{display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:0}
-#left{display:grid;grid-template-rows:minmax(0,1fr) auto auto;min-height:0;border-right:1px solid var(--line)}
-#stage{position:relative;display:grid;place-items:center;background:#000;min-height:0;overflow:hidden}
+/* 影片區 */
+#verRow{justify-content:space-between}
+#verName{color:var(--orange)}
+#drawBar{display:none;border-color:var(--orange)}
+#drawBar.show{display:flex}
+.sw{width:20px;height:20px;border-radius:50%;padding:0;border:2px solid var(--line)}
+.sw.cur{outline:2px solid var(--text);outline-offset:1px}
+#stage{position:relative;display:grid;place-items:center;background:#000;border-radius:12px;overflow:hidden;min-height:200px;border:2px solid transparent}
+#stage.dragover{border-color:var(--orange)}
 #vwrap{position:relative;display:inline-block;line-height:0}
-#video{display:block;max-width:100%;max-height:calc(100vh - 360px);min-height:120px;background:#000}
-#overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;cursor:crosshair}
-#overlay.active{pointer-events:auto}
-#drop{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mute);padding:20px}
-#drop b{color:var(--text);font-size:18px}
-#stage.dragover{outline:3px dashed var(--orange);outline-offset:-8px}
+#video{display:block;max-width:100%;max-height:46vh;min-height:120px;background:#000}
+#overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#overlay.active{pointer-events:auto;cursor:crosshair}
+#drop{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mute);padding:20px;line-height:1.8}
+#drop b{color:var(--text);font-size:17px}
+#seek{width:100%;accent-color:var(--teal);margin:2px 0 0}
 
-.bar{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line);flex-wrap:wrap}
-#timeNow{font-size:15px;min-width:150px}
-.group{display:flex;gap:4px;align-items:center}
-.group .lbl{color:var(--mute);font-size:12px;margin-right:2px}
+/* 時間軸 */
+#tlCard{display:flex;flex-direction:column;gap:6px}
+.hint{color:var(--mute);font-size:12px;line-height:1.7}
+.hint b{color:var(--orange);font-weight:600}
+#selLine{min-height:18px}
+#tlMain{display:block;width:100%;height:132px;border-radius:8px;background:var(--deep)}
+#tlMini{display:block;width:100%;height:30px;border-radius:6px;background:var(--deep);cursor:pointer}
+#waveMsg{color:var(--mute);font-size:12px}
+#stats b{color:var(--orange);font-weight:600}
+#transport button{padding:5px 9px}
+#clock{margin-left:auto;color:var(--orange);font-size:14px}
+#keys{color:var(--mute);font-size:11px}
 
-#tlBox{background:var(--panel);border-top:1px solid var(--line);padding:6px 12px 10px}
-#tlTools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
-#selInfo{color:var(--teal);font-size:13px}
-#tlWrap{position:relative}
-#tl{display:block;width:100%;height:150px;border-radius:8px;background:#0B0F14;cursor:text}
-#waveMsg{position:absolute;left:12px;bottom:10px;color:var(--mute);font-size:12px;pointer-events:none}
-.hint{color:var(--mute);font-size:12px;margin-top:4px}
-
-#right{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;background:var(--panel)}
-.tabs{display:flex;border-bottom:1px solid var(--line)}
-.tabs button{flex:1;border:0;border-radius:0;background:transparent;padding:11px 6px;color:var(--mute);border-bottom:3px solid transparent}
-.tabs button.cur{color:var(--text);border-bottom-color:var(--orange);font-weight:700}
-.tabs .n{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--panel2);font-size:12px;color:var(--teal)}
-.pane{display:none;min-height:0;overflow:auto;padding:12px}
-.pane.cur{display:block}
-
-#lockBadge{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:13px;color:var(--mute)}
-#lockBadge.locked{color:var(--orange)}
-textarea{width:100%;min-height:84px;resize:vertical;background:#0B0F14;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+/* 右欄 */
+#right .scroll{overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:0;flex:1;padding-right:2px}
+#lockBadge{font-size:13px;color:var(--teal);background:var(--deep);border-radius:8px;padding:3px 8px}
+#lockBadge.locked{color:var(--orange);outline:1px solid var(--orange)}
+#drawn{color:var(--orange);font-size:12px;min-height:0}
+#drawn:empty{display:none}
+textarea{width:100%;min-height:64px;resize:vertical;background:var(--deep);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:13px;margin:6px 0}
 textarea:focus{outline:none;border-color:var(--teal)}
-.row{display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}
-.list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
-.item{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:start;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px}
-.item img{width:110px;border-radius:6px;display:block;cursor:zoom-in;background:#000}
+#btnAdd{flex:1}
+#animBtn.on{background:var(--orange);border-color:var(--orange);color:#111}
+.list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.item{display:grid;grid-template-columns:auto 1fr auto;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px;align-items:start}
+.thumbs{display:flex;flex-direction:column;gap:4px}
+.thumbs img{width:58px;height:76px;object-fit:cover;border-radius:6px;cursor:zoom-in;background:#000;display:block}
 .item .t{color:var(--orange);cursor:pointer;font-weight:700}
 .item .t:hover{text-decoration:underline}
 .item .txt{white-space:pre-wrap;word-break:break-word;margin-top:2px}
-.item .tag{font-size:11px;color:var(--teal);margin-left:6px}
-.x{background:transparent;border:0;color:var(--mute);padding:2px 6px}
+.item .tg{font-size:11px;color:var(--teal);margin-left:6px}
+.x{background:transparent;border:0;color:var(--mute);padding:0 4px;font-size:14px}
 .x:hover{color:var(--red)}
-.empty{color:var(--mute);text-align:center;padding:24px 8px;line-height:1.8}
-.sum{color:var(--mute);font-size:13px;margin-top:8px}
+.empty{color:var(--mute);text-align:center;padding:16px 8px;line-height:1.8;font-size:12px}
+.empty.dash{border:1.5px dashed rgba(255,77,77,.6);border-radius:8px;background:rgba(255,77,77,.06)}
 
-#palette{display:flex;gap:6px;align-items:center;flex-wrap:wrap;position:sticky;top:-12px;background:var(--panel);padding:8px 0;z-index:2;border-bottom:1px solid var(--line)}
-.sw{width:24px;height:24px;border-radius:50%;padding:0;border:2px solid var(--line)}
-#subStat{color:var(--orange);font-size:13px;margin-left:auto}
-.cue{display:grid;grid-template-columns:auto 1fr;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line);align-items:start}
-.cue.now{background:rgba(46,196,182,.10)}
+/* 字幕校對 */
+#subList{max-height:330px;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.cue{display:grid;grid-template-columns:54px 1fr auto auto;gap:6px;align-items:start;padding:3px;border-radius:8px}
+.cue.now{background:rgba(46,196,182,.12)}
+.tc{background:var(--deep);border:0;color:var(--teal);font-size:11px;padding:6px 3px;text-align:center;border-radius:6px}
+.ed{outline:none;padding:5px 8px;border-radius:7px;border:1px solid var(--line);background:var(--deep);line-height:1.5;min-height:31px;word-break:break-word;font-size:13px}
+.ed:focus{border-color:var(--teal)}
+.cue.chg .ed{border-color:var(--orange)}
 .cue.chg .tc{color:var(--orange)}
-.tc{background:transparent;border:0;padding:3px 0;color:var(--teal);font-size:12px;text-align:left;line-height:1.3}
-.ed{outline:none;padding:3px 6px;border-radius:6px;border:1px solid transparent;line-height:1.6;min-height:1.6em;word-break:break-word;font-size:15px}
-.ed:focus{border-color:var(--teal);background:#0B0F14}
-.orig{color:var(--mute);font-size:12px;padding:2px 6px 0}
-.orig:empty{display:none}
-.lay{display:flex;gap:6px;padding:3px 6px 0;align-items:center}
-.lay select{background:#0B0F14;color:var(--mute);border:1px solid var(--line);border-radius:6px;font:inherit;font-size:12px;padding:1px 4px}
-.lay select.set{color:var(--orange);border-color:var(--orange)}
+.note{font-size:11px;color:var(--mute);padding:2px 8px 0;line-height:1.5}
+.note s{color:var(--mute)}
+.note .tm{color:var(--orange)}
+.ib{padding:4px 7px;font-size:13px;line-height:1}
+.ib.set{border-color:var(--orange);background:rgba(255,122,26,.18)}
+#pop{position:fixed;z-index:40;background:var(--panel2);border:1px solid var(--orange);border-radius:10px;padding:8px;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+#pop .row{margin:3px 0}
+#pop .lbl{color:var(--mute);font-size:11px;width:34px}
+#pop button.cur{border-color:var(--orange);color:var(--orange)}
+
+/* 刪除片段 */
+.cutItem{display:flex;align-items:center;gap:4px;background:rgba(255,77,77,.10);border:1px solid rgba(255,77,77,.35);border-radius:8px;padding:5px 7px}
+.cutItem .t{color:#ffb3b3;cursor:pointer;font-weight:700}
+.cutItem .d{color:var(--mute);font-size:11px;margin-right:auto;margin-left:4px}
+.nb{padding:1px 6px;font-size:11px;background:var(--deep)}
+
+#exportBar{display:flex;gap:8px}
+#btnExport{flex:1;padding:10px;font-size:14px}
+#btnCopy{padding:10px 14px;border-color:var(--orange);color:var(--orange);background:transparent}
 
 #lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;place-items:center;z-index:50;cursor:zoom-out}
 #lightbox img{max-width:92vw;max-height:88vh;border-radius:8px}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--teal);color:var(--text);padding:10px 16px;border-radius:10px;z-index:60;display:none;max-width:80vw}
-#help{color:var(--mute);font-size:12px}
-input[type=file]{display:none}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--orange);color:var(--text);padding:9px 16px;border-radius:20px;z-index:60;display:none;max-width:80vw;font-weight:600}
 @media (max-width:1000px){
-  main{grid-template-columns:1fr;grid-template-rows:auto auto}
-  #right{min-height:60vh}
-  #video{max-height:50vh}
+  main{grid-template-columns:1fr}
+  #right{overflow:visible}
+  #right .scroll{overflow:visible}
 }
 </style>
 </head>
 <body>
 <div id="app">
 <header>
-  <div class="brand"><div class="box">✓</div>審片小幫手 <small>AI問我就對了</small></div>
-  <button id="btnOpen">📂 選擇影片</button>
-  <button id="btnSubs">📝 載入字幕檔</button>
-  <span id="videoName">還沒載入影片</span>
-  <span class="spacer"></span>
-  <button id="btnCopy">📋 複製文字</button>
-  <button id="btnExport" class="primary">⬇ 匯出審片意見 (.md)</button>
-  <button id="btnReset" class="danger" title="清空這支影片的留言、刪除片段和字幕修改">🗑 清空</button>
-  <input type="file" id="fileVideo" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv">
-  <input type="file" id="fileSubs" accept=".srt,.vtt,text/plain">
+  <div class="brand"><div class="box">✓</div>審片小幫手</div>
+  <span class="tag-line">AI問我就對了 剪片工作流｜留言自帶時間碼 → 匯出給 Claude 改片</span>
 </header>
 
 <main>
-<section id="left">
+<section class="col" id="left">
+  <div class="card row" id="verRow">
+    <span>本輪審片版本：<span id="verName" class="mono">（還沒載入）</span></span>
+    <button id="btnOpen">換影片</button>
+  </div>
+
+  <div class="card row" id="drawBar">
+    <span id="drawLabel">✏️ 直接在畫面上圈：</span>
+    <button class="sw cur" data-c="#FF7A1A" style="background:#FF7A1A" title="橘"></button>
+    <button class="sw" data-c="#2EC4B6" style="background:#2EC4B6" title="青"></button>
+    <button class="sw" data-c="#FF4D4D" style="background:#FF4D4D" title="紅"></button>
+    <button class="sw" data-c="#F5F5F5" style="background:#F5F5F5" title="白"></button>
+    <button id="btnUndo">↩ 復原</button>
+    <button id="btnClearDraw">🗑 清除</button>
+    <button id="btnDrawDone" class="on">✓ 畫完了</button>
+    <span class="hint">畫完到右邊打留言，圈圈／插圖會跟留言一起送出</span>
+  </div>
+
   <div id="stage">
     <div id="vwrap">
       <video id="video" playsinline preload="auto"></video>
       <canvas id="overlay"></canvas>
     </div>
-    <div id="drop"><div><b>把影片拖進來</b><br>或按上面的「📂 選擇影片」<br><span style="font-size:12px">字幕檔（.srt / .vtt）也可以直接拖進來</span></div></div>
+    <div id="drop"><div><b>把影片拖進來</b><br>或按上面的「換影片」<br><span style="font-size:12px">字幕檔（.srt / .vtt）也可以直接拖進來</span></div></div>
   </div>
+  <input type="range" id="seek" min="0" max="1000" value="0" step="1">
 
-  <div class="bar">
-    <button id="btnPlay" title="空白鍵">▶ 播放</button>
-    <span id="timeNow" class="mono">00:00.0 / 00:00.0</span>
-    <div class="group"><span class="lbl">倍速</span>
-      <button class="spd on" data-r="1">1×</button>
-      <button class="spd" data-r="1.1">1.1×</button>
-      <button class="spd" data-r="1.25">1.25×</button>
-    </div>
-    <div class="group"><span class="lbl">畫面</span>
-      <button id="btnDraw" title="在畫面上圈出要改的地方">✏️ 圈選</button>
-      <button id="btnClearDraw">清除圈選</button>
-    </div>
-  </div>
-
-  <div id="tlBox">
-    <div id="tlTools">
-      <button id="btnIn" title="快捷鍵 I">入點 <kbd>I</kbd></button>
-      <button id="btnOut" title="快捷鍵 O">出點 <kbd>O</kbd></button>
+  <div class="card" id="tlCard">
+    <div class="row">
+      <span class="title">✂️ 剪輯時間軸</span>
+      <button id="btnIn">[ 入點 <kbd>I</kbd></button>
+      <button id="btnOut">] 出點 <kbd>O</kbd></button>
+      <button id="btnCut" class="cut">🗑 標記刪除 <kbd>X</kbd></button>
       <button id="btnPreview">▶ 試聽選取</button>
-      <button id="btnClearSel" title="Esc">清除選取</button>
-      <button id="btnCut" class="primary" title="快捷鍵 X">✂ 標記刪除 <kbd>X</kbd></button>
+      <button id="btnClearSel">清除選取</button>
       <span class="spacer"></span>
-      <span id="selInfo"></span>
-      <div class="group"><span class="lbl">縮放</span>
-        <button id="zoomOut">−</button><button id="zoomIn">＋</button><button id="zoomFit">全部</button>
-      </div>
+      <span class="mute">倍速</span>
+      <input type="range" id="rate" min="0.5" max="2" step="0.05" value="1">
+      <span id="rateVal" class="mono hl">1.00×</span>
+      <button class="spd on" data-r="1">1×</button><button class="spd" data-r="1.1">1.1×</button><button class="spd" data-r="1.25">1.25×</button>
     </div>
-    <div id="tlWrap">
-      <canvas id="tl"></canvas>
-      <div id="waveMsg">載入影片後會顯示音軌波形</div>
+    <div id="selLine" class="hint"></div>
+    <div class="row">
+      <span class="hint">🔊 <b>音軌波形</b>　拖 <b>綠線</b> 找切點　<b>波形上任一處拖曳</b>框出要刪的段落 → 按 <kbd>X</kbd>　滾輪或 <kbd>=</kbd><kbd>-</kbd> 縮放　<b>Shift＋拖</b> 平移　拖字幕框邊界改時間</span>
+      <span class="spacer"></span>
+      <span class="mute">🔍 縮放</span>
+      <input type="range" id="zoom" min="0" max="1000" value="1000">
+      <span id="zoomVal" class="hl">看全部</span>
     </div>
-    <div class="hint">拖曳＝框選　點一下＝跳到那裡　滾輪＝縮放　<kbd>Shift</kbd>＋拖曳／滾輪＝平移　<kbd>空白鍵</kbd> 播放／暫停　<kbd>←</kbd><kbd>→</kbd> 前後 1 秒（加 Shift 是 5 秒）　波形平平的地方就是停頓</div>
+    <canvas id="tlMain"></canvas>
+    <canvas id="tlMini" title="整支影片：點一下跳過去"></canvas>
+    <div class="row"><span id="stats" class="hint"></span><span class="spacer"></span><span id="waveMsg">載入影片後會顯示音軌波形</span></div>
+  </div>
+
+  <div class="card">
+    <div class="row" id="transport">
+      <button id="btnPlay">▶ 播放</button>
+      <button data-jump="-5">⏪ -5s</button>
+      <button data-jump="-1">◀ -1s</button>
+      <button data-jump="1">▶ +1s</button>
+      <button data-jump="5">⏩ +5s</button>
+      <button id="btnPrevF">|◀ 上一格</button>
+      <button id="btnNextF">▶| 下一格</button>
+      <button id="btnDraw">✏️ 畫記</button>
+      <button id="btnImg">🖼 插圖</button>
+      <button id="btnText">🔤 文字</button>
+      <span id="clock" class="mono">00:00.0 / 00:00.0</span>
+    </div>
+    <div id="keys" style="margin-top:6px">快捷鍵：<kbd>空白鍵</kbd> 播放／暫停　<kbd>←</kbd><kbd>→</kbd> ±1 秒　<kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> ±5 秒　<kbd>,</kbd><kbd>.</kbd> 逐格　<kbd>D</kbd> 畫記　<kbd>I</kbd><kbd>O</kbd> 或 <kbd>[</kbd><kbd>]</kbd> 入出點　<kbd>X</kbd> 標記刪除　<kbd>Enter</kbd>（留言框內）送出留言</div>
   </div>
 </section>
 
-<section id="right">
-  <div class="tabs">
-    <button data-tab="cmt" class="cur">修改清單<span class="n" id="nCmt">0</span></button>
-    <button data-tab="cut">刪除片段<span class="n" id="nCut">0</span></button>
-    <button data-tab="sub">字幕校對<span class="n" id="nSub">0</span></button>
-  </div>
-
-  <div class="pane cur" id="pane-cmt">
-    <div id="lockBadge">⏱ <span id="lockText">開始打字就會鎖定時間和畫面</span></div>
-    <textarea id="cmtText" placeholder="暫停在要改的畫面，在這裡打修改意見…&#10;（Ctrl + Enter 直接加入）"></textarea>
-    <div class="row">
-      <button id="btnAdd" class="primary">＋ 加入留言</button>
-      <button id="btnRelock" title="改成用影片現在的時間和畫面">↻ 重新取時間</button>
+<section class="col" id="right">
+  <div class="scroll">
+    <div class="card">
+      <div class="row">
+        <span id="lockBadge" class="mono">⏱ 00:00.0</span>
+        <span class="spacer"></span>
+        <button id="animBtn" title="這條留言是要加動畫／特效">🎬 動畫需求</button>
+      </div>
+      <div id="drawn"></div>
+      <textarea id="cmtText" placeholder="暫停在要改的畫面，在這裡打修改指令…&#10;（一開始打字或畫圈，時間點就會鎖定）"></textarea>
+      <div class="row"><button id="btnAdd" class="go">＋ 加入留言</button><button id="btnDraftClear">清空</button></div>
     </div>
-    <div id="cmtList" class="list"></div>
-  </div>
 
-  <div class="pane" id="pane-cut">
-    <div id="cutList" class="list"></div>
-    <div id="cutSum" class="sum"></div>
-  </div>
-
-  <div class="pane" id="pane-sub">
-    <div id="palette">
-      <span class="lbl" style="color:var(--mute);font-size:12px">選字後變色</span>
-      <button class="sw" data-c="#FF7A1A" title="橘色（關鍵字）" style="background:#FF7A1A"></button>
-      <button class="sw" data-c="#2EC4B6" title="青色" style="background:#2EC4B6"></button>
-      <button class="sw" data-c="#FFD23F" title="黃色" style="background:#FFD23F"></button>
-      <button class="sw" data-c="#FF4D4D" title="紅色" style="background:#FF4D4D"></button>
-      <button data-c="" title="恢復白色" style="padding:3px 8px;font-size:12px">清除顏色</button>
-      <span id="subStat">0 句已改</span>
-      <button id="btnSrt" title="下載改好的字幕，給 burn_subs.py 燒字幕用" style="padding:3px 8px;font-size:12px">⬇ 修正後字幕 (.srt)</button>
+    <div class="card">
+      <div class="title">📋 修改清單 <span class="badge off" id="nCmt">0</span></div>
+      <div id="cmtList" class="list"></div>
     </div>
-    <div class="hint" style="margin:6px 0 4px">錯字直接改（改過的會變橘色，下面留原文）　<kbd>Enter</kbd> 或 <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 在游標處拆句　句首按 <kbd>Backspace</kbd> 合併到上一句　點時間碼跳到那一句　每句下面可以改位置和大小</div>
-    <div id="subList"></div>
+
+    <div class="card">
+      <div class="row">
+        <span class="title">📝 字幕校對</span>
+        <span class="chip">Ctrl↵ 拆句</span>
+        <span class="badge off" id="subStat">0 句已改</span>
+        <span class="spacer"></span>
+        <button id="btnSrt" title="下載改好的字幕（給 burn_subs.py 燒字幕用）" style="font-size:11px;padding:3px 7px">⬇ .srt</button>
+        <button id="btnSubs">載入字幕檔</button>
+      </div>
+      <div id="subList"></div>
+    </div>
+
+    <div class="card">
+      <div class="title">✂️ 刪除片段 <span class="badge off" id="nCut">0</span></div>
+      <div id="cutList" class="list"></div>
+    </div>
+  </div>
+  <div id="exportBar">
+    <button id="btnExport" class="go">📥 匯出審片意見（.md）</button>
+    <button id="btnCopy">複製文字</button>
   </div>
 </section>
 </main>
 </div>
 
+<input type="file" id="fileVideo" accept="video/*,.mp4,.mov,.m4v,.webm,.mkv">
+<input type="file" id="fileSubs" accept=".srt,.vtt,text/plain">
+<input type="file" id="fileImg" accept="image/*">
+<div id="pop"></div>
 <div id="lightbox"><img alt=""></div>
 <div id="toast"></div>
 
 <script>
 "use strict";
-/* ---------- 小工具 ---------- */
-const $ = s => document.querySelector(s);
-const $$ = s => [...document.querySelectorAll(s)];
+/* ================= 小工具 ================= */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const V = $('#video');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function fmt(t, prec = 1) {
@@ -229,60 +285,49 @@ function fmt(t, prec = 1) {
   const ss = s.toFixed(prec).padStart(prec ? prec + 3 : 2, '0');
   return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + ss;
 }
-function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let toastTimer;
-function toast(msg, ms = 2600) {
-  const el = $('#toast'); el.textContent = msg; el.style.display = 'block';
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = 'none', ms);
-}
-const isTyping = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable);
+function toast(msg, ms = 2600) { const el = $('#toast'); el.textContent = msg; el.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = 'none', ms); }
+const isTyping = el => el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' && el.type !== 'range' || el.isContentEditable);
+const COLOR_NAMES = { '#FF7A1A': '橘色', '#2EC4B6': '青色', '#FFD23F': '黃色', '#FF4D4D': '紅色', '#F5F5F5': '白色' };
+const POS_NAMES = { top: '移到上方', middle: '移到中間', bottom: '移到下方' };
+const SIZE_NAMES = { small: '縮小', large: '放大', xlarge: '特大（強調）' };
 
-/* ---------- 狀態 ---------- */
+/* ================= 狀態 ================= */
 const S = { videoName: '', subName: '', comments: [], cuts: [], cues: [], orig: [] };
-let lock = null;            // { t, frame: canvas|null }
-let strokes = [];           // [[ [nx,ny], ... ], ...]  0..1 座標
-let drawMode = false, drawing = false;
-let peaks = null; const PEAK_RATE = 100; // 每秒 100 個取樣點
+let draft = { lock: null, strokes: [], images: [], anim: false };
+let mode = null;            // null | 'draw' | 'text'
+let penColor = '#FF7A1A';
+let peaks = null; const PEAK_RATE = 100;
 let view = { s: 0, d: 0 };
 let sel = { s: null, e: null };
-let previewEnd = null;
-let tlDirty = true;
-let nextId = 1;
+let previewEnd = null, dirty = true, nextId = 1, frameDur = 1 / 30;
 
-/* ---------- 存檔（只存在這台電腦的瀏覽器） ---------- */
+/* ================= 自動存檔 ================= */
 let saveTimer;
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     if (!S.videoName) return;
-    try {
-      localStorage.setItem('shb:' + S.videoName, JSON.stringify(S));
-    } catch (e) {
-      toast('⚠️ 自動存檔失敗（瀏覽器空間不夠）。記得先匯出審片意見。', 4000);
-    }
+    try { localStorage.setItem('shb2:' + S.videoName, JSON.stringify(S)); }
+    catch (e) { toast('⚠️ 自動存檔失敗（瀏覽器空間不夠）。記得先匯出審片意見。', 4000); }
   }, 400);
 }
 function restore() {
-  let data = null;
-  try { data = JSON.parse(localStorage.getItem('shb:' + S.videoName) || 'null'); } catch (e) {}
-  if (!data) return false;
-  S.comments = data.comments || []; S.cuts = data.cuts || [];
-  S.cues = data.cues || []; S.orig = data.orig || []; S.subName = data.subName || '';
+  let d = null; try { d = JSON.parse(localStorage.getItem('shb2:' + S.videoName) || 'null'); } catch (e) {}
+  if (!d) return false;
+  Object.assign(S, { comments: d.comments || [], cuts: d.cuts || [], cues: d.cues || [], orig: d.orig || [], subName: d.subName || '' });
   nextId = 1 + Math.max(0, ...S.comments.map(c => c.id || 0), ...S.cues.map(c => c.id || 0));
   return true;
 }
 
-/* ---------- 載入影片 ---------- */
-function resetState(name) {
-  S.videoName = name; S.subName = ''; S.comments = []; S.cuts = []; S.cues = []; S.orig = [];
-  lock = null; strokes = []; sel = { s: null, e: null }; peaks = null;
-}
+/* ================= 載入影片 ================= */
 function loadVideo(src, name, fileForWave) {
-  resetState(name);
+  Object.assign(S, { videoName: name, subName: '', comments: [], cuts: [], cues: [], orig: [] });
+  draft = { lock: null, strokes: [], images: [], anim: false }; sel = { s: null, e: null }; peaks = null;
   const restored = restore();
   V.src = src;
-  $('#videoName').textContent = name; $('#videoName').title = name;
-  $('#drop').style.display = 'none';
+  $('#verName').textContent = name; $('#drop').style.display = 'none';
   document.title = '審片小幫手 — ' + name;
   renderAll();
   if (restored) toast(`已還原上次的進度：${S.comments.length} 則留言、${S.cuts.length} 段刪除、${S.cues.length} 句字幕`, 3500);
@@ -292,8 +337,6 @@ $('#btnOpen').onclick = () => $('#fileVideo').click();
 $('#fileVideo').onchange = e => { const f = e.target.files[0]; if (f) loadVideo(URL.createObjectURL(f), f.name, f); e.target.value = ''; };
 $('#btnSubs').onclick = () => $('#fileSubs').click();
 $('#fileSubs').onchange = async e => { const f = e.target.files[0]; if (f) loadSubs(await f.text(), f.name); e.target.value = ''; };
-
-// 拖曳檔案進來
 ['dragover', 'dragenter'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); $('#stage').classList.add('dragover'); }));
 ['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); $('#stage').classList.remove('dragover'); }));
 document.addEventListener('drop', async e => {
@@ -302,131 +345,165 @@ document.addEventListener('drop', async e => {
     else if (f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm|mkv)$/i.test(f.name)) loadVideo(URL.createObjectURL(f), f.name, f);
   }
 });
-
-V.addEventListener('loadedmetadata', () => {
-  view = { s: 0, d: V.duration || 0 };
-  sizeOverlay(); tlDirty = true;
-});
-V.addEventListener('error', () => toast('⚠️ 瀏覽器播不了這支影片。常見原因：手機錄的 HEVC / H.265 格式。請先轉成 H.264 的 MP4 再開。', 6000));
+V.addEventListener('loadedmetadata', () => { view = { s: 0, d: V.duration || 0 }; syncZoomSlider(); sizeOverlay(); renderCuts(); dirty = true; trackFps(); });
+V.addEventListener('error', () => toast('⚠️ 瀏覽器播不了這支影片。常見原因：手機錄的 HEVC / H.265。請先轉成 H.264 的 MP4。', 6000));
 V.addEventListener('play', () => $('#btnPlay').textContent = '⏸ 暫停');
 V.addEventListener('pause', () => { $('#btnPlay').textContent = '▶ 播放'; previewEnd = null; });
-V.addEventListener('click', () => { if (!drawMode) togglePlay(); });
+V.addEventListener('click', () => { if (!mode) togglePlay(); });
+V.addEventListener('seeked', () => dirty = true);
+function trackFps() { // 估算每格多長（逐格用）
+  if (!V.requestVideoFrameCallback) return;
+  let last = null, n = 0;
+  const cb = (now, md) => { if (last != null && md.mediaTime > last) { const d = md.mediaTime - last; if (d > 0.005 && d < 0.2) frameDur = d; n++; } last = md.mediaTime; if (n < 30) V.requestVideoFrameCallback(cb); };
+  V.requestVideoFrameCallback(cb);
+}
 
-/* ---------- 音軌波形 ---------- */
-function waveMsg(t) { $('#waveMsg').textContent = t; }
+/* ================= 音軌波形 ================= */
 async function buildWaveform(src) {
-  peaks = null; tlDirty = true;
-  waveMsg('音軌分析中…（長影片要等幾十秒）');
+  peaks = null; dirty = true; $('#waveMsg').textContent = '音軌分析中…（長影片要等幾十秒）';
   try {
     const buf = src instanceof Blob ? await src.arrayBuffer() : await (await fetch(src)).arrayBuffer();
-    const ctx = new OfflineAudioContext(1, 1, 8000); // 降到 8kHz，省記憶體
-    const ab = await ctx.decodeAudioData(buf);
+    const ab = await new OfflineAudioContext(1, 1, 8000).decodeAudioData(buf);
     const chs = []; for (let c = 0; c < Math.min(2, ab.numberOfChannels); c++) chs.push(ab.getChannelData(c));
-    const len = chs[0].length, step = ab.sampleRate / PEAK_RATE, n = Math.ceil(len / step);
-    const p = new Float32Array(n); let mx = 0;
+    const len = chs[0].length, step = ab.sampleRate / PEAK_RATE, n = Math.ceil(len / step), p = new Float32Array(n); let mx = 0;
     for (let i = 0; i < n; i++) {
       let m = 0; const a = Math.floor(i * step), b = Math.min(len, Math.floor((i + 1) * step));
       for (const ch of chs) for (let j = a; j < b; j++) { const v = ch[j] < 0 ? -ch[j] : ch[j]; if (v > m) m = v; }
       p[i] = m; if (m > mx) mx = m;
     }
     if (mx > 0) for (let i = 0; i < n; i++) p[i] /= mx;
-    peaks = p; waveMsg(''); tlDirty = true;
+    peaks = p; $('#waveMsg').textContent = ''; dirty = true;
   } catch (e) {
-    peaks = null;
-    waveMsg('⚠️ 讀不到音軌波形（影片照樣能看、能留言）。如果是從連結打開的，請按「📂 選擇影片」重新選一次檔案。');
+    $('#waveMsg').textContent = '⚠️ 讀不到音軌波形（影片照樣能看、能留言）。若是從檔案連結打開，請按「換影片」重選一次。';
   }
 }
 
-/* ---------- 播放控制 ---------- */
+/* ================= 播放控制 ================= */
 function togglePlay() { if (!V.src) return; V.paused ? V.play() : V.pause(); }
+function seek(t) { if (!V.duration) return; V.currentTime = clamp(t, 0, V.duration); dirty = true; }
+function setRate(r) {
+  r = Math.round(r * 100) / 100; V.playbackRate = r; $('#rate').value = r; $('#rateVal').textContent = r.toFixed(2) + '×';
+  $$('.spd').forEach(b => b.classList.toggle('on', +b.dataset.r === r));
+}
 $('#btnPlay').onclick = togglePlay;
-$$('.spd').forEach(b => b.onclick = () => {
-  V.playbackRate = +b.dataset.r; $$('.spd').forEach(x => x.classList.toggle('on', x === b));
-});
-function seek(t) { if (!V.duration) return; V.currentTime = clamp(t, 0, V.duration); tlDirty = true; }
+$$('[data-jump]').forEach(b => b.onclick = () => seek(V.currentTime + +b.dataset.jump));
+$('#btnPrevF').onclick = () => { V.pause(); seek(V.currentTime - frameDur); };
+$('#btnNextF').onclick = () => { V.pause(); seek(V.currentTime + frameDur); };
+$('#rate').oninput = e => setRate(+e.target.value);
+$$('.spd').forEach(b => b.onclick = () => setRate(+b.dataset.r));
+$('#seek').oninput = e => { if (V.duration) seek(e.target.value / 1000 * V.duration); };
 
-/* ---------- 在畫面上圈東西 ---------- */
+/* ================= 畫記／文字（畫在畫面上） ================= */
 const OV = $('#overlay'), octx = OV.getContext('2d');
 function sizeOverlay() {
   const r = V.getBoundingClientRect();
-  OV.width = Math.max(1, Math.round(r.width * devicePixelRatio));
-  OV.height = Math.max(1, Math.round(r.height * devicePixelRatio));
-  drawStrokes(octx, OV.width, OV.height);
+  OV.width = Math.max(1, Math.round(r.width * devicePixelRatio)); OV.height = Math.max(1, Math.round(r.height * devicePixelRatio));
+  paintStrokes(octx, OV.width, OV.height);
 }
 new ResizeObserver(sizeOverlay).observe(V);
-function drawStrokes(ctx, w, h) {
+function paintStrokes(ctx, w, h) {
   ctx.clearRect(0, 0, w, h);
-  ctx.strokeStyle = '#FF7A1A'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.lineWidth = Math.max(3, w / 160);
-  ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = ctx.lineWidth;
-  for (const s of strokes) {
-    ctx.beginPath();
-    s.forEach(([x, y], i) => i ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h));
-    ctx.stroke();
+  const lw = Math.max(3, w / 160);
+  for (const s of draft.strokes) {
+    ctx.save(); ctx.strokeStyle = ctx.fillStyle = s.color; ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = lw;
+    ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = lw;
+    if (s.type === 'pen') { ctx.beginPath(); s.pts.forEach(([x, y], i) => i ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h)); ctx.stroke(); }
+    else { ctx.font = `bold ${Math.round(h / 14)}px "Microsoft JhengHei", sans-serif`; ctx.textBaseline = 'middle'; ctx.fillText(s.text, s.x * w, s.y * h); }
+    ctx.restore();
   }
-  ctx.shadowBlur = 0;
 }
-$('#btnDraw').onclick = () => {
-  drawMode = !drawMode;
-  $('#btnDraw').classList.toggle('on', drawMode);
-  OV.classList.toggle('active', drawMode);
-  if (drawMode) { V.pause(); toast('在畫面上畫圈，圈好後在右邊打留言'); }
-};
-$('#btnClearDraw').onclick = () => { strokes = []; drawStrokes(octx, OV.width, OV.height); };
-function ovPos(e) { const r = OV.getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)]; }
+function setMode(m) {
+  mode = m;
+  $('#drawBar').classList.toggle('show', !!m);
+  OV.classList.toggle('active', !!m);
+  $('#btnDraw').classList.toggle('on', m === 'draw'); $('#btnText').classList.toggle('on', m === 'text');
+  $('#drawLabel').textContent = m === 'text' ? '🔤 點畫面放文字：' : '✏️ 直接在畫面上圈：';
+  if (m) { V.pause(); if (!V.duration) { setMode(null); return toast('先載入影片'); } }
+}
+$('#btnDraw').onclick = () => setMode(mode === 'draw' ? null : 'draw');
+$('#btnText').onclick = () => setMode(mode === 'text' ? null : 'text');
+$('#btnDrawDone').onclick = () => { setMode(null); if (draft.strokes.length) $('#cmtText').focus(); };
+$('#btnUndo').onclick = () => { draft.strokes.pop(); paintStrokes(octx, OV.width, OV.height); renderDraft(); };
+$('#btnClearDraw').onclick = () => { draft.strokes = []; paintStrokes(octx, OV.width, OV.height); renderDraft(); };
+$$('#drawBar .sw').forEach(b => b.onclick = () => { penColor = b.dataset.c; $$('#drawBar .sw').forEach(x => x.classList.toggle('cur', x === b)); });
+const ovPos = e => { const r = OV.getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)]; };
+let drawing = false;
 OV.addEventListener('pointerdown', e => {
-  if (!drawMode || !V.duration) return;
-  V.pause(); if (!lock) takeLock();
-  drawing = true; OV.setPointerCapture(e.pointerId); strokes.push([ovPos(e)]);
+  if (!mode) return; e.preventDefault(); if (!draft.lock) takeLock();
+  if (mode === 'text') {
+    const [x, y] = ovPos(e); const text = prompt('要放在畫面上的文字：');
+    if (text && text.trim()) { draft.strokes.push({ type: 'text', color: penColor, x, y, text: text.trim() }); paintStrokes(octx, OV.width, OV.height); renderDraft(); }
+    return;
+  }
+  drawing = true; OV.setPointerCapture(e.pointerId); draft.strokes.push({ type: 'pen', color: penColor, pts: [ovPos(e)] });
 });
-OV.addEventListener('pointermove', e => { if (!drawing) return; strokes[strokes.length - 1].push(ovPos(e)); drawStrokes(octx, OV.width, OV.height); });
-OV.addEventListener('pointerup', () => drawing = false);
+OV.addEventListener('pointermove', e => { if (!drawing) return; draft.strokes[draft.strokes.length - 1].pts.push(ovPos(e)); paintStrokes(octx, OV.width, OV.height); });
+OV.addEventListener('pointerup', () => { if (drawing) { drawing = false; renderDraft(); } });
 
-/* ---------- 留言：自動帶時間 + 截圖 ---------- */
+/* 插圖：附一張圖片跟留言一起送出 */
+$('#btnImg').onclick = () => { if (!V.duration) return toast('先載入影片'); $('#fileImg').click(); };
+$('#fileImg').onchange = e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const sc = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    if (!draft.lock) takeLock();
+    draft.images.push({ name: f.name, data: c.toDataURL('image/jpeg', 0.85) }); renderDraft(); URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(f);
+};
+
+/* ================= 留言：時間鎖定 + 截圖 ================= */
 function grabFrame() {
   const w = V.videoWidth, h = V.videoHeight; if (!w) return null;
-  const sc = Math.min(1, 640 / Math.max(w, h));
-  const c = document.createElement('canvas'); c.width = Math.round(w * sc); c.height = Math.round(h * sc);
-  try { c.getContext('2d').drawImage(V, 0, 0, c.width, c.height); c.toDataURL(); return c; }
-  catch (e) { return null; } // 從連結打開時，瀏覽器可能不准截圖
+  const sc = Math.min(1, 720 / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+  try { c.getContext('2d').drawImage(V, 0, 0, c.width, c.height); c.toDataURL(); return c; } catch (e) { return null; }
 }
-function takeLock() { if (!V.duration) return; lock = { t: V.currentTime, frame: grabFrame() }; renderLock(); }
-function renderLock() {
+function takeLock() { if (!V.duration) return; draft.lock = { t: V.currentTime, frame: grabFrame() }; renderDraft(); }
+function renderDraft() {
   const b = $('#lockBadge');
-  if (lock) { b.classList.add('locked'); $('#lockText').innerHTML = `<b class="mono">${fmt(lock.t)}</b> 🔒 已鎖定時間和畫面${lock.frame ? '' : '（⚠️ 這次截不到圖）'}`; }
-  else { b.classList.remove('locked'); $('#lockText').textContent = '開始打字就會鎖定時間和畫面'; }
+  if (draft.lock) { b.classList.add('locked'); b.textContent = `🔒 ${fmt(draft.lock.t)}（已鎖定）${draft.lock.frame ? '' : ' ⚠️ 截不到圖'}`; }
+  else { b.classList.remove('locked'); b.textContent = `⏱ ${fmt(V.currentTime || 0)}`; }
+  const bits = [];
+  const pens = draft.strokes.filter(s => s.type === 'pen').length, txts = draft.strokes.filter(s => s.type === 'text').length;
+  if (pens) bits.push(`已畫 ${pens} 筆`); if (txts) bits.push(`${txts} 個文字`); if (draft.images.length) bits.push(`插 ${draft.images.length} 張圖`);
+  $('#drawn').textContent = bits.length ? '✏️ ' + bits.join('、') + '，會跟這條留言一起送出' : '';
+  $('#animBtn').classList.toggle('on', draft.anim);
 }
 const TA = $('#cmtText');
-TA.addEventListener('input', () => { if (!lock && TA.value.trim()) takeLock(); });
-TA.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); addComment(); } });
-$('#btnRelock').onclick = () => { if (!V.duration) return toast('先載入影片'); takeLock(); };
+TA.addEventListener('input', () => { if (!draft.lock && TA.value.trim()) takeLock(); });
+TA.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); addComment(); } });
 $('#btnAdd').onclick = addComment;
+$('#animBtn').onclick = () => { draft.anim = !draft.anim; if (draft.anim && !draft.lock) takeLock(); renderDraft(); };
+$('#btnDraftClear').onclick = () => { TA.value = ''; draft = { lock: null, strokes: [], images: [], anim: false }; paintStrokes(octx, OV.width, OV.height); renderDraft(); };
 function addComment() {
   const text = TA.value.trim();
   if (!V.duration) return toast('先載入影片');
-  if (!text && !strokes.length) return toast('先打修改意見，或在畫面上圈出要改的地方');
-  if (!lock) takeLock();
+  if (!text && !draft.strokes.length && !draft.images.length) return toast('先打修改意見，或在畫面上圈出要改的地方');
+  if (!draft.lock) takeLock();
   let img = null;
-  if (lock.frame) {
-    const c = document.createElement('canvas'); c.width = lock.frame.width; c.height = lock.frame.height;
-    const ctx = c.getContext('2d'); ctx.drawImage(lock.frame, 0, 0);
-    if (strokes.length) { const tmp = document.createElement('canvas'); tmp.width = c.width; tmp.height = c.height; drawStrokes(tmp.getContext('2d'), c.width, c.height); ctx.drawImage(tmp, 0, 0); }
-    try { img = c.toDataURL('image/jpeg', 0.8); } catch (e) {}
+  if (draft.lock.frame) {
+    const f = draft.lock.frame, c = document.createElement('canvas'); c.width = f.width; c.height = f.height;
+    const ctx = c.getContext('2d'); ctx.drawImage(f, 0, 0);
+    if (draft.strokes.length) { const t = document.createElement('canvas'); t.width = c.width; t.height = c.height; paintStrokes(t.getContext('2d'), c.width, c.height); ctx.drawImage(t, 0, 0); }
+    try { img = c.toDataURL('image/jpeg', 0.82); } catch (e) {}
   }
-  S.comments.push({ id: nextId++, t: lock.t, text: text || '（見圈選處）', img, circled: strokes.length > 0 });
-  S.comments.sort((a, b) => a.t - b.t);
-  TA.value = ''; lock = null; strokes = []; drawStrokes(octx, OV.width, OV.height);
-  if (drawMode) $('#btnDraw').click();
-  renderLock(); renderComments(); save();
+  const c = { id: nextId++, t: draft.lock.t, text: text || '（見畫記）', img, drawn: draft.strokes.length > 0, extra: draft.images.map(x => x.data), anim: draft.anim };
+  S.comments.push(c); S.comments.sort((a, b) => a.t - b.t);
+  const tags = [c.drawn && '畫記', c.extra.length && '插圖', c.anim && '動畫需求'].filter(Boolean);
+  toast(`已加入 ${fmt(c.t)} 的留言${tags.length ? '（含' + tags.join('、') + '）' : ''}`);
+  TA.value = ''; draft = { lock: null, strokes: [], images: [], anim: false }; paintStrokes(octx, OV.width, OV.height); setMode(null);
+  renderDraft(); renderComments(); save();
 }
 function renderComments() {
-  const L = $('#cmtList');
-  $('#nCmt').textContent = S.comments.length;
-  if (!S.comments.length) { L.innerHTML = '<div class="empty">還沒有留言<br>暫停在要改的地方 → 打字 → 加入留言</div>'; return; }
-  L.innerHTML = S.comments.map((c, i) => `
+  const L = $('#cmtList'), n = S.comments.length;
+  $('#nCmt').textContent = n; $('#nCmt').classList.toggle('off', !n);
+  if (!n) { L.innerHTML = '<div class="empty">還沒有留言<br>暫停 → 打字 → 加入留言</div>'; return; }
+  L.innerHTML = S.comments.map(c => `
     <div class="item" data-id="${c.id}">
-      ${c.img ? `<img src="${c.img}" alt="截圖" data-act="zoom">` : '<div></div>'}
-      <div><span class="t mono" data-act="seek">${i + 1}. [${fmt(c.t)}]</span>${c.circled ? '<span class="tag">有圈選</span>' : ''}
+      <div class="thumbs">${c.img ? `<img src="${c.img}" data-act="zoom" alt="">` : ''}${(c.extra || []).map((x, k) => `<img src="${x}" data-act="zoom" alt="" title="插圖 ${k + 1}">`).join('')}</div>
+      <div><span class="t mono" data-act="seek">${fmt(c.t)}</span>${c.drawn ? '<span class="tg">✏️ 畫記</span>' : ''}${(c.extra || []).length ? '<span class="tg">🖼 插圖</span>' : ''}${c.anim ? '<span class="tg">🎬 動畫需求</span>' : ''}
         <div class="txt">${esc(c.text)}</div></div>
       <button class="x" data-act="del" title="刪除這則">✕</button>
     </div>`).join('');
@@ -435,258 +512,269 @@ $('#cmtList').addEventListener('click', e => {
   const act = e.target.dataset.act; if (!act) return;
   const id = +e.target.closest('.item').dataset.id, c = S.comments.find(x => x.id === id);
   if (act === 'seek') { V.pause(); seek(c.t); }
-  if (act === 'zoom') { $('#lightbox img').src = c.img; $('#lightbox').style.display = 'grid'; }
+  if (act === 'zoom') { $('#lightbox img').src = e.target.src; $('#lightbox').style.display = 'grid'; }
   if (act === 'del') { S.comments = S.comments.filter(x => x.id !== id); renderComments(); save(); }
 });
 $('#lightbox').onclick = () => $('#lightbox').style.display = 'none';
 
-/* ---------- 時間軸：波形、框選、刪除片段 ---------- */
-const TL = $('#tl'), tctx = TL.getContext('2d');
-function resizeTL() { TL.width = TL.clientWidth * devicePixelRatio; TL.height = TL.clientHeight * devicePixelRatio; tlDirty = true; }
-new ResizeObserver(resizeTL).observe(TL);
+/* ================= 剪輯時間軸 ================= */
+const TL = $('#tlMain'), tctx = TL.getContext('2d'), MINI = $('#tlMini'), mctx = MINI.getContext('2d');
+const LANE = 22, RULER = 16;
+function fitCanvas(c) { c.width = c.clientWidth * devicePixelRatio; c.height = c.clientHeight * devicePixelRatio; dirty = true; }
+new ResizeObserver(() => { fitCanvas(TL); fitCanvas(MINI); }).observe(TL);
 const x2t = x => view.s + x / TL.clientWidth * view.d;
 const t2x = t => (t - view.s) / view.d * TL.clientWidth;
-function clampView() {
-  const dur = V.duration || 0;
-  view.d = clamp(view.d, Math.min(1, dur), dur);
-  view.s = clamp(view.s, 0, Math.max(0, dur - view.d));
+function clampView() { const dur = V.duration || 0; view.d = clamp(view.d, Math.min(1, dur), dur); view.s = clamp(view.s, 0, Math.max(0, dur - view.d)); }
+// 縮放滑桿：對數刻度，從 2 秒到整支
+function syncZoomSlider() {
+  const dur = V.duration || 0; if (!dur) return;
+  const lo = Math.log(Math.min(2, dur)), hi = Math.log(dur);
+  $('#zoom').value = hi > lo ? Math.round((Math.log(view.d) - lo) / (hi - lo) * 1000) : 1000;
+  $('#zoomVal').textContent = view.d >= dur - 0.01 ? '看全部' : `看 ${view.d < 10 ? view.d.toFixed(1).replace(/\.0$/, '') : Math.round(view.d)} 秒`;
 }
+function setViewDur(d, anchorT, anchorX) {
+  if (!V.duration) return;
+  anchorT = anchorT ?? V.currentTime; anchorX = anchorX ?? clamp(t2x(anchorT), 0, TL.clientWidth);
+  view.d = d; clampView(); view.s = anchorT - anchorX / TL.clientWidth * view.d; clampView(); syncZoomSlider(); dirty = true;
+}
+$('#zoom').oninput = e => { const dur = V.duration || 0; if (!dur) return; const lo = Math.log(Math.min(2, dur)), hi = Math.log(dur); setViewDur(Math.exp(lo + (hi - lo) * e.target.value / 1000)); };
+
 function drawTL() {
-  const W = TL.clientWidth, H = TL.clientHeight, dpr = devicePixelRatio;
-  tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  tctx.fillStyle = '#0B0F14'; tctx.fillRect(0, 0, W, H);
-  const dur = V.duration; if (!dur || !view.d) return;
-  const RH = 18, top = RH, wh = H - RH, mid = top + wh / 2;
-  // 刻度
-  const steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200];
-  const step = steps.find(s => s / view.d * W >= 80) || 1200;
-  tctx.font = '11px Consolas, monospace'; tctx.textBaseline = 'top';
-  for (let t = Math.ceil(view.s / step) * step; t <= view.s + view.d; t += step) {
-    const x = Math.round(t2x(t)) + .5;
-    tctx.fillStyle = '#2A3846'; tctx.fillRect(x, 0, 1, H);
-    tctx.fillStyle = '#8D9AA6'; tctx.fillText(fmt(t, step < 1 ? 1 : 0), x + 3, 3);
-  }
-  tctx.fillStyle = '#1C2834'; tctx.fillRect(0, mid, W, 1);
-  // 波形
-  if (peaks) {
-    tctx.fillStyle = '#2EC4B6';
-    for (let x = 0; x < W; x++) {
-      const i0 = Math.floor(x2t(x) * PEAK_RATE), i1 = Math.max(i0 + 1, Math.ceil(x2t(x + 1) * PEAK_RATE));
-      let m = 0; for (let i = Math.max(0, i0); i < Math.min(peaks.length, i1); i++) if (peaks[i] > m) m = peaks[i];
-      const h = Math.sqrt(m) * (wh / 2 - 3);
-      if (h > 0.3) tctx.fillRect(x, mid - h, 1, h * 2);
-    }
-  }
-  // 已標記刪除
-  for (const c of S.cuts) {
+  const W = TL.clientWidth, H = TL.clientHeight, dpr = devicePixelRatio, dur = V.duration;
+  tctx.setTransform(dpr, 0, 0, dpr, 0, 0); tctx.fillStyle = '#0B0F14'; tctx.fillRect(0, 0, W, H);
+  if (!dur || !view.d) return;
+  const top = LANE + 4, wh = H - top - RULER, mid = top + wh / 2, now = V.currentTime;
+  // 字幕框
+  tctx.font = '11px "Microsoft JhengHei", sans-serif'; tctx.textBaseline = 'middle';
+  for (const c of S.cues) {
     const a = t2x(c.s), b = t2x(c.e); if (b < 0 || a > W) continue;
-    tctx.fillStyle = 'rgba(255,77,77,.30)'; tctx.fillRect(a, top, b - a, wh);
-    tctx.fillStyle = '#FF4D4D'; tctx.fillRect(a, top, b - a, 3);
-    tctx.strokeStyle = 'rgba(255,77,77,.9)'; tctx.beginPath(); tctx.moveTo(a, top + wh); tctx.lineTo(b, top); tctx.stroke();
+    const on = now >= c.s && now < c.e;
+    tctx.fillStyle = on ? 'rgba(255,122,26,.30)' : 'rgba(46,196,182,.14)'; tctx.fillRect(a, 2, b - a, LANE);
+    tctx.strokeStyle = on ? '#FF7A1A' : 'rgba(46,196,182,.7)'; tctx.lineWidth = 1; tctx.strokeRect(a + .5, 2.5, b - a - 1, LANE - 1);
+    tctx.save(); tctx.beginPath(); tctx.rect(a + 3, 2, Math.max(0, b - a - 6), LANE); tctx.clip();
+    tctx.fillStyle = '#F5F5F5'; tctx.fillText(segsText(c.segs), a + 5, 2 + LANE / 2); tctx.restore();
   }
-  // 選取範圍 / 入點出點
-  if (sel.s != null && sel.e != null) {
+  // 波形（播過的上色）
+  tctx.fillStyle = '#1C2834'; tctx.fillRect(0, mid, W, 1);
+  if (peaks) for (let x = 0; x < W; x++) {
+    const t0 = x2t(x), i0 = Math.floor(t0 * PEAK_RATE), i1 = Math.max(i0 + 1, Math.ceil(x2t(x + 1) * PEAK_RATE));
+    let m = 0; for (let i = Math.max(0, i0); i < Math.min(peaks.length, i1); i++) if (peaks[i] > m) m = peaks[i];
+    const h = Math.sqrt(m) * (wh / 2 - 3);
+    if (h > .3) { tctx.fillStyle = t0 <= now ? '#2EC4B6' : '#3F4C59'; tctx.fillRect(x, mid - h, 1, h * 2); }
+  }
+  // 刪除片段
+  S.cuts.forEach((c, i) => {
+    const a = t2x(c.s), b = t2x(c.e); if (b < 0 || a > W) return;
+    tctx.fillStyle = 'rgba(255,77,77,.38)'; tctx.fillRect(a, top, b - a, wh);
+    tctx.fillStyle = '#FF4D4D'; tctx.fillRect(a, top, 1.5, wh); tctx.fillRect(b - 1.5, top, 1.5, wh);
+    tctx.fillStyle = '#fff'; tctx.font = '10px Consolas, monospace'; tctx.textBaseline = 'bottom'; tctx.fillText(String(i + 1), a + 3, top + wh - 2);
+  });
+  // 選取
+  if (hasSel()) {
     const a = t2x(sel.s), b = t2x(sel.e);
-    tctx.fillStyle = 'rgba(46,196,182,.22)'; tctx.fillRect(a, top, b - a, wh);
-    tctx.fillStyle = '#2EC4B6'; tctx.fillRect(a, top, 2, wh); tctx.fillRect(b - 2, top, 2, wh);
+    tctx.fillStyle = 'rgba(255,122,26,.22)'; tctx.fillRect(a, top, b - a, wh);
+    tctx.setLineDash([4, 3]); tctx.strokeStyle = '#FF7A1A'; tctx.lineWidth = 1.5; tctx.strokeRect(a, top + .5, b - a, wh - 1); tctx.setLineDash([]);
   } else if (sel.s != null || sel.e != null) {
-    const x = t2x(sel.s != null ? sel.s : sel.e);
-    tctx.fillStyle = '#2EC4B6'; tctx.fillRect(x - 1, top, 2, wh);
-    tctx.fillText(sel.s != null ? 'I' : 'O', x + 4, top + 4);
+    const x = t2x(sel.s ?? sel.e); tctx.fillStyle = '#FF7A1A'; tctx.fillRect(x - 1, top, 2, wh);
+    tctx.font = '11px Consolas'; tctx.textBaseline = 'top'; tctx.fillText(sel.s != null ? '[' : ']', x + 4, top + 2);
   }
-  // 播放頭
-  const px = t2x(V.currentTime);
-  tctx.fillStyle = '#FF7A1A'; tctx.fillRect(px - 1, 0, 2, H);
-  tctx.beginPath(); tctx.moveTo(px - 6, 0); tctx.lineTo(px + 6, 0); tctx.lineTo(px, 8); tctx.fill();
+  // 刻度
+  const steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1200], step = steps.find(s => s / view.d * W >= 70) || 1200;
+  tctx.font = '10px Consolas, monospace'; tctx.textBaseline = 'bottom'; tctx.fillStyle = '#8D9AA6';
+  for (let t = Math.ceil(view.s / step) * step; t <= view.s + view.d + 1e-6; t += step) { const x = Math.round(t2x(t)); tctx.fillRect(x, H - RULER, 1, 4); tctx.fillText(fmt(t, step < 1 ? 1 : 0), x + 2, H - 1); }
+  // 綠線（播放頭，可拖）
+  const px = t2x(now);
+  tctx.fillStyle = '#2EC4B6'; tctx.fillRect(px - 1, 0, 2, H - RULER);
+  tctx.beginPath(); tctx.arc(px, top, 4.5, 0, Math.PI * 2); tctx.fill();
 }
+function drawMini() {
+  const W = MINI.clientWidth, H = MINI.clientHeight, dpr = devicePixelRatio, dur = V.duration;
+  mctx.setTransform(dpr, 0, 0, dpr, 0, 0); mctx.fillStyle = '#0B0F14'; mctx.fillRect(0, 0, W, H);
+  if (!dur) return;
+  const tx = t => t / dur * W;
+  if (peaks) { mctx.fillStyle = '#26333F'; for (let x = 0; x < W; x++) { const i0 = Math.floor(x / W * dur * PEAK_RATE), i1 = Math.floor((x + 1) / W * dur * PEAK_RATE); let m = 0; for (let i = i0; i < Math.min(peaks.length, i1); i++) if (peaks[i] > m) m = peaks[i]; const h = Math.sqrt(m) * (H / 2 - 2); mctx.fillRect(x, H / 2 - h, 1, h * 2); } }
+  S.cuts.forEach((c, i) => { mctx.fillStyle = 'rgba(255,77,77,.75)'; mctx.fillRect(tx(c.s), 0, Math.max(2, tx(c.e) - tx(c.s)), H); mctx.fillStyle = '#fff'; mctx.font = '9px Consolas'; mctx.textBaseline = 'top'; mctx.fillText(String(i + 1), tx(c.s) + 2, 2); });
+  if (hasSel()) { mctx.fillStyle = 'rgba(255,122,26,.5)'; mctx.fillRect(tx(sel.s), 0, Math.max(2, tx(sel.e) - tx(sel.s)), H); }
+  if (view.d < dur - 0.01) { mctx.strokeStyle = '#F5F5F5'; mctx.lineWidth = 1; mctx.strokeRect(tx(view.s) + .5, .5, Math.max(3, tx(view.s + view.d) - tx(view.s)) - 1, H - 1); }
+  mctx.fillStyle = '#2EC4B6'; mctx.fillRect(tx(V.currentTime) - 1, 0, 2, H);
+}
+
+// 主時間軸的滑鼠操作
 let drag = null;
-function tlX(e) { const r = TL.getBoundingClientRect(); return clamp(e.clientX - r.left, 0, r.width); }
+const tlX = e => { const r = TL.getBoundingClientRect(); return clamp(e.clientX - r.left, 0, r.width); };
+const tlY = e => e.clientY - TL.getBoundingClientRect().top;
+function hitEdge(x, y) {
+  if (y > LANE + 4) return null;
+  for (let i = 0; i < S.cues.length; i++) {
+    const c = S.cues[i];
+    if (Math.abs(t2x(c.s) - x) <= 5) return { cue: c, i, edge: 's' };
+    if (Math.abs(t2x(c.e) - x) <= 5) return { cue: c, i, edge: 'e' };
+  }
+  return null;
+}
+function hitCue(x, y) { if (y > LANE + 4) return null; const t = x2t(x); return S.cues.find(c => t >= c.s && t < c.e) || null; }
+TL.addEventListener('mousemove', e => {
+  if (drag || !V.duration) return;
+  const x = tlX(e), y = tlY(e);
+  TL.style.cursor = hitEdge(x, y) || Math.abs(x - t2x(V.currentTime)) <= 5 ? 'ew-resize' : hitCue(x, y) ? 'pointer' : e.shiftKey ? 'grab' : 'text';
+});
 TL.addEventListener('mousedown', e => {
   if (!V.duration) return; e.preventDefault();
+  const x = tlX(e), y = tlY(e);
+  const edge = hitEdge(x, y);
+  if (edge) { drag = { mode: 'edge', ...edge }; return; }
+  if (Math.abs(x - t2x(V.currentTime)) <= 5) { drag = { mode: 'scrub' }; V.pause(); return; }
+  const cue = hitCue(x, y); if (cue) { seek(cue.s + 0.01); return; }
   if (e.shiftKey || e.button === 1) drag = { mode: 'pan', x0: e.clientX, s0: view.s };
-  else drag = { mode: 'sel', x0: e.clientX, t0: x2t(tlX(e)), moved: false };
+  else drag = { mode: 'sel', x0: e.clientX, t0: x2t(x), moved: false };
 });
 window.addEventListener('mousemove', e => {
   if (!drag) return;
+  const t = clamp(x2t(tlX(e)), 0, V.duration);
   if (drag.mode === 'pan') { view.s = drag.s0 - (e.clientX - drag.x0) / TL.clientWidth * view.d; clampView(); }
-  else {
+  else if (drag.mode === 'scrub') { V.currentTime = t; }
+  else if (drag.mode === 'edge') {
+    const c = drag.cue, prev = S.cues[drag.i - 1], next = S.cues[drag.i + 1];
+    if (drag.edge === 's') c.s = clamp(t, prev ? prev.e : 0, c.e - 0.2); else c.e = clamp(t, c.s + 0.2, next ? next.s : V.duration);
+    drag.changed = true;
+  } else {
     if (Math.abs(e.clientX - drag.x0) > 3) drag.moved = true;
-    if (drag.moved) { const t = clamp(x2t(tlX(e)), 0, V.duration); sel = { s: Math.min(t, drag.t0), e: Math.max(t, drag.t0) }; updateSelInfo(); }
+    if (drag.moved) { sel = { s: Math.min(t, drag.t0), e: Math.max(t, drag.t0) }; updateSel(); }
   }
-  tlDirty = true;
+  dirty = true;
 });
 window.addEventListener('mouseup', () => {
-  if (drag && drag.mode === 'sel' && !drag.moved) { seek(drag.t0); }
+  if (!drag) return;
+  if (drag.mode === 'sel' && !drag.moved) seek(drag.t0);
+  if (drag.mode === 'sel' && drag.moved && hasSel()) toast(`框選 ${fmt(sel.s)} – ${fmt(sel.e)}（${(sel.e - sel.s).toFixed(2)}s）按 X 標記刪除`);
+  if (drag.mode === 'edge' && drag.changed) { renderSubs(); save(); }
   drag = null;
 });
 TL.addEventListener('wheel', e => {
   if (!V.duration) return; e.preventDefault();
-  if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { view.s += (e.deltaX || e.deltaY) / TL.clientWidth * view.d; }
-  else { zoomAt(tlX(e), e.deltaY > 0 ? 1.25 : 0.8); }
-  clampView(); tlDirty = true;
+  if (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) { view.s += (e.deltaX || e.deltaY) / TL.clientWidth * view.d; clampView(); dirty = true; }
+  else setViewDur(view.d * (e.deltaY > 0 ? 1.25 : 0.8), x2t(tlX(e)), tlX(e));
 }, { passive: false });
-function zoomAt(x, f) { const t = x2t(x); view.d = view.d * f; clampView(); view.s = t - x / TL.clientWidth * view.d; clampView(); tlDirty = true; }
-$('#zoomIn').onclick = () => zoomAt(clamp(t2x(V.currentTime), 0, TL.clientWidth), 0.5);
-$('#zoomOut').onclick = () => zoomAt(clamp(t2x(V.currentTime), 0, TL.clientWidth), 2);
-$('#zoomFit').onclick = () => { view = { s: 0, d: V.duration || 0 }; tlDirty = true; };
+// 下面的整支縮圖：點或拖 → 跳過去
+let miniDrag = false;
+function miniSeek(e) { const r = MINI.getBoundingClientRect(), t = clamp((e.clientX - r.left) / r.width, 0, 1) * V.duration; seek(t); if (t < view.s || t > view.s + view.d) { view.s = t - view.d / 2; clampView(); } dirty = true; }
+MINI.addEventListener('mousedown', e => { if (!V.duration) return; miniDrag = true; miniSeek(e); });
+window.addEventListener('mousemove', e => { if (miniDrag) miniSeek(e); });
+window.addEventListener('mouseup', () => miniDrag = false);
 
+/* 選取 / 入出點 / 刪除 */
 function hasSel() { return sel.s != null && sel.e != null && sel.e - sel.s > 0.02; }
-function updateSelInfo() {
-  $('#selInfo').textContent = hasSel() ? `選取 ${fmt(sel.s, 2)} → ${fmt(sel.e, 2)}（${(sel.e - sel.s).toFixed(2)} 秒）`
-    : sel.s != null ? `入點 ${fmt(sel.s, 2)}` : sel.e != null ? `出點 ${fmt(sel.e, 2)}` : '';
+function updateSel() {
+  $('#selLine').innerHTML = hasSel() ? `選取 <b class="hl mono">${fmt(sel.s)} — ${fmt(sel.e)}</b>（${(sel.e - sel.s).toFixed(1)}s）`
+    : sel.s != null ? `入點 <b class="hl mono">${fmt(sel.s)}</b>，再設出點` : sel.e != null ? `出點 <b class="hl mono">${fmt(sel.e)}</b>，再設入點`
+    : '在時間軸上拖曳，或用 I / O 設出入點；選好可按 [ ] 微調';
+  $('#btnCut').classList.toggle('ready', hasSel()); dirty = true;
 }
-function setIn() { if (!V.duration) return; sel.s = V.currentTime; if (sel.e != null && sel.e <= sel.s) sel.e = null; updateSelInfo(); tlDirty = true; }
-function setOut() { if (!V.duration) return; sel.e = V.currentTime; if (sel.s != null && sel.s >= sel.e) sel.s = null; updateSelInfo(); tlDirty = true; }
-function clearSel() { sel = { s: null, e: null }; updateSelInfo(); tlDirty = true; }
-function previewSel() {
-  if (!hasSel()) return toast('先在波形上拖曳選取，或用 I / O 設定範圍');
-  previewEnd = sel.e; V.currentTime = sel.s; V.play();
-}
+function setIn() { if (!V.duration) return; sel.s = V.currentTime; if (sel.e != null && sel.e <= sel.s) sel.e = null; updateSel(); }
+function setOut() { if (!V.duration) return; sel.e = V.currentTime; if (sel.s != null && sel.s >= sel.e) sel.s = null; updateSel(); }
+function clearSel() { sel = { s: null, e: null }; updateSel(); }
+function previewSel() { if (!hasSel()) return toast('先在波形上拖曳選取，或用 I / O 設定範圍'); previewEnd = sel.e; V.currentTime = sel.s; V.play(); }
 function mergeRanges(rs) {
   rs = rs.slice().sort((a, b) => a.s - b.s); const out = [];
-  for (const r of rs) { const last = out[out.length - 1]; if (last && r.s <= last.e + 0.01) last.e = Math.max(last.e, r.e); else out.push({ s: r.s, e: r.e }); }
+  for (const r of rs) { const l = out[out.length - 1]; if (l && r.s <= l.e + 0.01) l.e = Math.max(l.e, r.e); else out.push({ s: r.s, e: r.e }); }
   return out;
 }
 function markCut() {
-  if (!hasSel()) return toast('先在波形上拖曳選取要刪的地方，或用 I / O 設定範圍');
+  if (!hasSel()) return toast('先在波形上拖曳框出要刪的段落，或用 I / O 設定範圍');
   S.cuts = mergeRanges([...S.cuts, { s: sel.s, e: sel.e }]);
-  toast(`已標記刪除 ${fmt(sel.s, 2)} → ${fmt(sel.e, 2)}`);
-  clearSel(); renderCuts(); save();
+  toast(`已標記刪除 ${fmt(sel.s)} – ${fmt(sel.e)}`); clearSel(); renderCuts(); save();
 }
-$('#btnIn').onclick = setIn; $('#btnOut').onclick = setOut;
-$('#btnPreview').onclick = previewSel; $('#btnClearSel').onclick = clearSel; $('#btnCut').onclick = markCut;
-
+$('#btnIn').onclick = setIn; $('#btnOut').onclick = setOut; $('#btnCut').onclick = markCut;
+$('#btnPreview').onclick = previewSel; $('#btnClearSel').onclick = clearSel;
 function renderCuts() {
-  const L = $('#cutList'); $('#nCut').textContent = S.cuts.length; tlDirty = true;
-  if (!S.cuts.length) { L.innerHTML = '<div class="empty">還沒有刪除片段<br>在下方波形上拖曳框選 → 按 <kbd>X</kbd></div>'; $('#cutSum').textContent = ''; return; }
+  const L = $('#cutList'), n = S.cuts.length; $('#nCut').textContent = n; $('#nCut').classList.toggle('off', !n); dirty = true;
+  const dur = V.duration || 0, tot = S.cuts.reduce((a, c) => a + c.e - c.s, 0);
+  $('#stats').innerHTML = dur ? `原長 <b class="mono">${fmt(dur)}</b>　刪 ${n} 段共 <b class="mono">${tot.toFixed(1)}s</b>　→ 剪後 <b class="mono">${fmt(dur - tot)}</b>` : '';
+  if (!n) { L.innerHTML = '<div class="empty dash">在左邊時間軸拖曳框出要刪的段落，<br>或用 I / O 設出入點後按 X。<br>匯出時會一起帶給 Claude 批次刪除。</div>'; return; }
   L.innerHTML = S.cuts.map((c, i) => `
-    <div class="item" data-i="${i}" style="grid-template-columns:1fr auto auto">
-      <div><span class="t mono" data-act="seek">${i + 1}. ${fmt(c.s, 2)} → ${fmt(c.e, 2)}</span>
-        <div class="txt" style="color:var(--mute)">${(c.e - c.s).toFixed(2)} 秒</div></div>
-      <button data-act="play" title="試聽這段">▶</button>
+    <div class="cutItem" data-i="${i}">
+      <span class="t mono" data-act="seek">${i + 1}. ${fmt(c.s)} — ${fmt(c.e)}</span><span class="d">${(c.e - c.s).toFixed(1)}s</span>
+      <button class="nb" data-act="s-" title="起點往前 0.1 秒">‹</button><button class="nb" data-act="s+" title="起點往後 0.1 秒">›</button>
+      <button class="nb" data-act="e-" title="終點往前 0.1 秒">‹</button><button class="nb" data-act="e+" title="終點往後 0.1 秒">›</button>
+      <button class="nb" data-act="play" title="試聽這段">▶</button>
       <button class="x" data-act="del" title="取消刪除">✕</button>
     </div>`).join('');
-  const tot = S.cuts.reduce((a, c) => a + c.e - c.s, 0);
-  $('#cutSum').textContent = `共 ${S.cuts.length} 段，刪掉 ${tot.toFixed(1)} 秒` + (V.duration ? `；剪完約 ${fmt(V.duration - tot, 0)}` : '');
 }
 $('#cutList').addEventListener('click', e => {
   const act = e.target.dataset.act; if (!act) return;
-  const i = +e.target.closest('.item').dataset.i, c = S.cuts[i];
-  if (act === 'seek') { V.pause(); seek(c.s); }
-  if (act === 'play') { previewEnd = c.e; V.currentTime = c.s; V.play(); }
-  if (act === 'del') { S.cuts.splice(i, 1); renderCuts(); save(); }
+  const i = +e.target.closest('.cutItem').dataset.i, c = S.cuts[i], dur = V.duration || Infinity;
+  if (act === 'seek') { V.pause(); seek(c.s); return; }
+  if (act === 'play') { previewEnd = c.e; V.currentTime = c.s; V.play(); return; }
+  if (act === 'del') S.cuts.splice(i, 1);
+  if (act === 's-') c.s = Math.max(0, c.s - 0.1);
+  if (act === 's+') c.s = Math.min(c.e - 0.05, c.s + 0.1);
+  if (act === 'e-') c.e = Math.max(c.s + 0.05, c.e - 0.1);
+  if (act === 'e+') c.e = Math.min(dur, c.e + 0.1);
+  if (act !== 'del') { S.cuts = mergeRanges(S.cuts); seek(act[0] === 's' ? c.s : c.e); }
+  renderCuts(); save();
 });
 
-/* ---------- 字幕校對 ---------- */
-function parseTime(s) {
-  const m = s.trim().replace(',', '.').split(':').map(Number);
-  return m.length === 3 ? m[0] * 3600 + m[1] * 60 + m[2] : m[0] * 60 + m[1];
-}
+/* ================= 字幕校對 ================= */
+function parseTime(s) { const m = s.trim().replace(',', '.').split(':').map(Number); return m.length === 3 ? m[0] * 3600 + m[1] * 60 + m[2] : m[0] * 60 + m[1]; }
 function loadSubs(text, name) {
-  if (!S.videoName) toast('提醒：還沒載入影片，字幕會先顯示，但時間碼要有影片才能跳');
   if (S.cues.length && !confirm(`要用「${name}」取代現在的字幕嗎？目前的字幕修改會清掉。`)) return;
-  const blocks = text.replace(/^﻿/, '').replace(/\r/g, '').split(/\n\s*\n/);
-  const cues = [];
+  const blocks = text.replace(/^﻿/, '').replace(/\r/g, '').split(/\n\s*\n/), cues = [];
   const re = /((?:\d+:)?\d{1,2}:\d{2}[,.]\d{1,3})\s*-->\s*((?:\d+:)?\d{1,2}:\d{2}[,.]\d{1,3})/;
   for (const b of blocks) {
-    const lines = b.split('\n'); const k = lines.findIndex(l => re.test(l)); if (k < 0) continue;
+    const lines = b.split('\n'), k = lines.findIndex(l => re.test(l)); if (k < 0) continue;
     const m = lines[k].match(re);
-    const t = lines.slice(k + 1).map(l => l.replace(/<[^>]+>/g, '').replace(/\{\\[^}]*\}/g, '').trim()).filter(Boolean).join(' / ');
+    const t = lines.slice(k + 1).map(l => l.replace(/<[^>]+>/g, '').replace(/\{[^}]*\}/g, '').trim()).filter(Boolean).join(' / ');
     cues.push({ s: parseTime(m[1]), e: parseTime(m[2]), text: t });
   }
   if (!cues.length) return toast('⚠️ 這個檔案讀不到字幕（只支援 .srt 和 .vtt）');
-  S.subName = name;
-  S.orig = cues.map(c => ({ s: c.s, e: c.e, text: c.text }));
-  S.cues = cues.map((c, i) => ({ id: nextId++, s: c.s, e: c.e, segs: c.text ? [{ t: c.text, c: null }] : [], oids: [i] }));
-  renderSubs(); save();
-  toast(`已載入 ${cues.length} 句字幕`);
-  $$('.tabs button').find(b => b.dataset.tab === 'sub').click();
+  S.subName = name; S.orig = cues.map(c => ({ s: c.s, e: c.e, text: c.text }));
+  S.cues = cues.map((c, i) => ({ id: nextId++, s: c.s, e: c.e, segs: c.text ? [{ t: c.text, c: null }] : [], oids: [i], pos: null, size: null }));
+  renderSubs(); save(); toast(`已載入 ${cues.length} 句字幕`);
 }
 const segsText = segs => segs.map(s => s.t).join('');
-function normSegs(segs) {
-  const out = [];
-  for (const s of segs) { if (!s.t) continue; const l = out[out.length - 1]; if (l && l.c === s.c) l.t += s.t; else out.push({ t: s.t, c: s.c || null }); }
-  return out;
-}
+function normSegs(segs) { const out = []; for (const s of segs) { if (!s.t) continue; const l = out[out.length - 1]; if (l && l.c === s.c) l.t += s.t; else out.push({ t: s.t, c: s.c || null }); } return out; }
 function readSegs(el) {
   const out = [];
-  (function walk(n, c) {
-    for (const ch of n.childNodes) {
-      if (ch.nodeType === 3) out.push({ t: ch.nodeValue.replace(/\n/g, ''), c });
-      else if (ch.nodeType === 1 && ch.tagName !== 'BR') walk(ch, (ch.dataset && ch.dataset.c) || c);
-    }
-  })(el, null);
+  (function walk(n, c) { for (const ch of n.childNodes) { if (ch.nodeType === 3) out.push({ t: ch.nodeValue.replace(/\n/g, ''), c }); else if (ch.nodeType === 1 && ch.tagName !== 'BR') walk(ch, (ch.dataset && ch.dataset.c) || c); } })(el, null);
   return normSegs(out);
 }
 function fillEd(el, segs) {
   el.innerHTML = '';
-  for (const s of segs) {
-    if (s.c) { const sp = document.createElement('span'); sp.dataset.c = s.c; sp.style.color = s.c; sp.textContent = s.t; el.appendChild(sp); }
-    else el.appendChild(document.createTextNode(s.t));
-  }
+  for (const s of segs) { if (s.c) { const sp = document.createElement('span'); sp.dataset.c = s.c; sp.style.color = s.c; sp.textContent = s.t; el.appendChild(sp); } else el.appendChild(document.createTextNode(s.t)); }
 }
-function textOffset(el, node, off) {
-  const r = document.createRange(); r.selectNodeContents(el); r.setEnd(node, off); return r.toString().length;
-}
+function textOffset(el, node, off) { const r = document.createRange(); r.selectNodeContents(el); r.setEnd(node, off); return r.toString().length; }
 function selOffsets(el) {
-  const s = getSelection(); if (!s.rangeCount) return null;
-  const r = s.getRangeAt(0); if (!el.contains(r.startContainer) || !el.contains(r.endContainer)) return null;
+  const s = getSelection(); if (!s.rangeCount) return null; const r = s.getRangeAt(0);
+  if (!el.contains(r.startContainer) || !el.contains(r.endContainer)) return null;
   return { a: textOffset(el, r.startContainer, r.startOffset), b: textOffset(el, r.endContainer, r.endOffset), collapsed: r.collapsed };
 }
 function setSel(el, a, b = a) {
-  const pos = target => {
-    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n, acc = 0, last = null;
-    while ((n = w.nextNode())) { last = n; if (acc + n.length >= target) return [n, target - acc]; acc += n.length; }
-    return last ? [last, last.length] : [el, 0];
-  };
-  const r = document.createRange(); const [n1, o1] = pos(a), [n2, o2] = pos(b);
-  r.setStart(n1, o1); r.setEnd(n2, o2); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  const pos = target => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n, acc = 0, last = null; while ((n = w.nextNode())) { last = n; if (acc + n.length >= target) return [n, target - acc]; acc += n.length; } return last ? [last, last.length] : [el, 0]; };
+  const r = document.createRange(), [n1, o1] = pos(a), [n2, o2] = pos(b); r.setStart(n1, o1); r.setEnd(n2, o2); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
 }
 function toChars(segs) { const a = []; for (const s of segs) for (const ch of s.t) a.push({ t: ch, c: s.c }); return a; }
-function splitSegs(segs, off) {
-  const chars = toChars(segs); let n = 0, k = 0;
-  while (k < chars.length && n < off) { n += chars[k].t.length; k++; }
-  return [normSegs(chars.slice(0, k)), normSegs(chars.slice(k))];
-}
+function splitSegs(segs, off) { const ch = toChars(segs); let n = 0, k = 0; while (k < ch.length && n < off) { n += ch[k].t.length; k++; } return [normSegs(ch.slice(0, k)), normSegs(ch.slice(k))]; }
+const cueOf = el => S.cues.find(x => x.id === +el.closest('.cue').dataset.id);
 const edOf = id => document.querySelector(`.cue[data-id="${id}"] .ed`);
-// 每句字幕的位置 / 大小（空白 = 照風格檔預設）
-const POS_OPTS = [['', '位置：預設'], ['top', '移到上方'], ['middle', '移到中間'], ['bottom', '移到下方']];
-const SIZE_OPTS = [['', '大小：預設'], ['small', '縮小'], ['large', '放大'], ['xlarge', '特大（強調）']];
-const optHtml = (opts, v) => opts.map(([k, t]) => `<option value="${k}"${(v || '') === k ? ' selected' : ''}>${t}</option>`).join('');
-const optName = (opts, v) => (opts.find(o => o[0] === v) || ['', ''])[1];
+
 function renderSubs() {
   const L = $('#subList');
-  if (!S.cues.length) { L.innerHTML = '<div class="empty">還沒有字幕<br>按上面的「📝 載入字幕檔」（.srt / .vtt）</div>'; updateSubStat(); return; }
+  if (!S.cues.length) { L.innerHTML = '<div class="empty">還沒有字幕<br>按「載入字幕檔」（.srt / .vtt）</div>'; updateSubStat(); dirty = true; return; }
   L.innerHTML = '';
   for (const c of S.cues) {
     const row = document.createElement('div'); row.className = 'cue'; row.dataset.id = c.id;
-    row.innerHTML = `<button class="tc mono" title="跳到這一句">${fmt(c.s, 2)}<br>${fmt(c.e, 2)}</button><div><div class="ed" contenteditable="true" spellcheck="false"></div><div class="orig"></div>
-      <div class="lay"><select data-k="pos" title="這句字幕的位置">${optHtml(POS_OPTS, c.pos)}</select><select data-k="size" title="這句字幕的大小">${optHtml(SIZE_OPTS, c.size)}</select></div></div>`;
+    row.innerHTML = `<button class="tc mono" title="跳到這一句">${fmt(c.s)}</button>
+      <div><div class="ed" contenteditable="true" spellcheck="false"></div><div class="note"></div></div>
+      <button class="ib" data-pop="color" title="調色盤：選字後讓那幾個字變色">🎨</button>
+      <button class="ib${c.pos || c.size ? ' set' : ''}" data-pop="layout" title="靶心：調整這句字幕的位置和大小">🎯</button>`;
     fillEd(row.querySelector('.ed'), c.segs); L.appendChild(row);
-    row.querySelectorAll('select').forEach(x => x.classList.toggle('set', !!x.value));
   }
-  updateSubStat();
+  updateSubStat(); dirty = true;
 }
 const L_SUB = $('#subList');
-L_SUB.addEventListener('click', e => {
-  const tc = e.target.closest('.tc'); if (!tc) return;
-  const c = S.cues.find(x => x.id === +tc.closest('.cue').dataset.id); V.pause(); seek(c.s + 0.01);
-});
-L_SUB.addEventListener('input', e => {
-  const ed = e.target.closest('.ed'); if (!ed) return;
-  const c = S.cues.find(x => x.id === +ed.closest('.cue').dataset.id); c.segs = readSegs(ed);
-  updateSubStat(); save();
-});
-L_SUB.addEventListener('change', e => {
-  const sel = e.target.closest('.lay select'); if (!sel) return;
-  const c = S.cues.find(x => x.id === +sel.closest('.cue').dataset.id);
-  c[sel.dataset.k] = sel.value || null; sel.classList.toggle('set', !!sel.value);
-  updateSubStat(); save();
-});
-L_SUB.addEventListener('paste', e => {
-  if (!e.target.closest('.ed')) return; e.preventDefault();
-  document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\s*\n\s*/g, ' '));
-});
+L_SUB.addEventListener('click', e => { const tc = e.target.closest('.tc'); if (tc) { V.pause(); seek(cueOf(tc).s + 0.01); } });
+L_SUB.addEventListener('input', e => { const ed = e.target.closest('.ed'); if (!ed) return; cueOf(ed).segs = readSegs(ed); updateSubStat(); save(); dirty = true; });
+L_SUB.addEventListener('paste', e => { if (!e.target.closest('.ed')) return; e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData.getData('text/plain') || '').replace(/\s*\n\s*/g, ' ')); });
 L_SUB.addEventListener('keydown', e => {
   const ed = e.target.closest('.ed'); if (!ed || e.isComposing || e.keyCode === 229) return; // 中文輸入法選字時不處理
   const idx = S.cues.findIndex(x => x.id === +ed.closest('.cue').dataset.id), c = S.cues[idx];
@@ -695,39 +783,68 @@ L_SUB.addEventListener('keydown', e => {
     const o = selOffsets(ed); if (!o) return;
     const segs = readSegs(ed), len = segsText(segs).length;
     if (o.a <= 0 || o.a >= len) return toast('游標要放在句子中間，才能拆成兩句');
-    const [a, b] = splitSegs(segs, o.a);
-    const tm = c.s + (c.e - c.s) * (o.a / len); // 時間按字數比例分
-    const n = { id: nextId++, s: tm, e: c.e, segs: b, oids: c.oids.slice(), pos: c.pos || null, size: c.size || null };
+    const [a, b] = splitSegs(segs, o.a), tm = c.s + (c.e - c.s) * (o.a / len); // 時間按字數比例切
+    const n = { id: nextId++, s: tm, e: c.e, segs: b, oids: c.oids.slice(), pos: c.pos, size: c.size };
     c.segs = a; c.e = tm; S.cues.splice(idx + 1, 0, n);
     renderSubs(); const ne = edOf(n.id); ne.focus(); setSel(ne, 0); save();
   } else if (e.key === 'Backspace') {
     const o = selOffsets(ed); if (!o || !o.collapsed || o.a !== 0 || idx === 0) return;
     e.preventDefault();
     const p = S.cues[idx - 1], pl = segsText(p.segs).length;
-    p.segs = normSegs([...p.segs, ...readSegs(ed)]); p.e = c.e;
-    p.oids = [...new Set([...p.oids, ...c.oids])].sort((x, y) => x - y);
-    S.cues.splice(idx, 1);
-    renderSubs(); const pe = edOf(p.id); pe.focus(); setSel(pe, pl); save();
+    p.segs = normSegs([...p.segs, ...readSegs(ed)]); p.e = c.e; p.oids = [...new Set([...p.oids, ...c.oids])].sort((x, y) => x - y);
+    S.cues.splice(idx, 1); renderSubs(); const pe = edOf(p.id); pe.focus(); setSel(pe, pl); save();
+    toast('已併回上一句');
   }
 });
-$$('#palette button[data-c]').forEach(b => {
-  b.addEventListener('mousedown', e => e.preventDefault()); // 保留選取
-  b.addEventListener('click', () => {
-    const s = getSelection(); const node = s.rangeCount && s.getRangeAt(0).startContainer;
-    const ed = node && (node.nodeType === 1 ? node : node.parentElement).closest('.ed');
-    if (!ed) return toast('先在字幕框裡選取要變色的字');
-    const o = selOffsets(ed); if (!o || o.collapsed) return toast('先在字幕框裡選取要變色的字');
-    const c = S.cues.find(x => x.id === +ed.closest('.cue').dataset.id);
-    const chars = toChars(readSegs(ed)); let n = 0;
-    for (const ch of chars) { if (n >= o.a && n < o.b) ch.c = b.dataset.c || null; n += ch.t.length; }
-    c.segs = normSegs(chars); fillEd(ed, c.segs); setSel(ed, o.a, o.b);
-    updateSubStat(); save();
-  });
+// 記住最後一次在字幕框裡的選取（點調色盤時用）
+let lastSel = null;
+document.addEventListener('selectionchange', () => {
+  const s = getSelection(); if (!s.rangeCount) return; const n = s.getRangeAt(0).startContainer;
+  const ed = n && (n.nodeType === 1 ? n : n.parentElement)?.closest?.('.ed'); if (!ed) return;
+  const o = selOffsets(ed); if (o) lastSel = { id: cueOf(ed).id, ...o };
 });
+// 調色盤 / 靶心 彈出框
+const POP = $('#pop'); let popFor = null;
+function closePop() { POP.style.display = 'none'; popFor = null; }
+L_SUB.addEventListener('mousedown', e => { if (e.target.closest('[data-pop]')) e.preventDefault(); });
+L_SUB.addEventListener('click', e => {
+  const b = e.target.closest('[data-pop]'); if (!b) return;
+  const c = cueOf(b); if (popFor && popFor.id === c.id && popFor.kind === b.dataset.pop) return closePop();
+  popFor = { id: c.id, kind: b.dataset.pop };
+  if (popFor.kind === 'color') {
+    POP.innerHTML = `<div class="row"><span class="lbl">變色</span>${['#FF7A1A', '#2EC4B6', '#FFD23F', '#FF4D4D'].map(k => `<button class="sw" data-color="${k}" style="background:${k}" title="${COLOR_NAMES[k]}"></button>`).join('')}<button data-color="" style="font-size:11px;padding:2px 6px">恢復</button></div><div class="hint">先在這句選取要變色的字，再點顏色</div>`;
+  } else {
+    POP.innerHTML = `<div class="row"><span class="lbl">位置</span>${Object.entries({ '': '預設（下方）', top: '上方', middle: '中間' }).map(([k, t]) => `<button data-pos="${k}" class="${(c.pos || '') === k ? 'cur' : ''}">${t}</button>`).join('')}</div>
+      <div class="row"><span class="lbl">大小</span>${Object.entries({ small: '縮小', '': '預設', large: '放大', xlarge: '特大' }).map(([k, t]) => `<button data-size="${k}" class="${(c.size || '') === k ? 'cur' : ''}">${t}</button>`).join('')}</div>`;
+  }
+  const r = b.getBoundingClientRect(); POP.style.display = 'block';
+  POP.style.left = Math.max(8, Math.min(innerWidth - POP.offsetWidth - 8, r.right - POP.offsetWidth)) + 'px';
+  POP.style.top = (r.bottom + 6 + POP.offsetHeight > innerHeight ? r.top - POP.offsetHeight - 6 : r.bottom + 6) + 'px';
+});
+POP.addEventListener('mousedown', e => e.preventDefault());
+POP.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !popFor) return;
+  const c = S.cues.find(x => x.id === popFor.id); if (!c) return closePop();
+  if (b.dataset.color !== undefined) {
+    const ed = edOf(c.id); let o = selOffsets(ed);
+    if ((!o || o.collapsed) && lastSel && lastSel.id === c.id && !lastSel.collapsed) o = lastSel;
+    if (!o || o.collapsed) return toast('先在這句字幕裡選取要變色的字');
+    const chars = toChars(readSegs(ed)); let n = 0;
+    for (const ch of chars) { if (n >= o.a && n < o.b) ch.c = b.dataset.color || null; n += ch.t.length; }
+    c.segs = normSegs(chars); fillEd(ed, c.segs); setSel(ed, o.a, o.b); closePop();
+  } else {
+    if (b.dataset.pos !== undefined) c.pos = b.dataset.pos || null;
+    if (b.dataset.size !== undefined) c.size = b.dataset.size || null;
+    POP.querySelectorAll(b.dataset.pos !== undefined ? '[data-pos]' : '[data-size]').forEach(x => x.classList.toggle('cur', x === b));
+    document.querySelector(`.cue[data-id="${c.id}"] [data-pop="layout"]`).classList.toggle('set', !!(c.pos || c.size));
+  }
+  updateSubStat(); save(); dirty = true;
+});
+document.addEventListener('mousedown', e => { if (POP.style.display === 'block' && !POP.contains(e.target) && !e.target.closest('[data-pop]')) closePop(); });
+
 // 把「原本的句子」和「現在的句子」配對，算出改了什麼
 function subGroups() {
-  const par = S.orig.map((_, i) => i);
-  const find = i => par[i] === i ? i : (par[i] = find(par[i]));
+  const par = S.orig.map((_, i) => i), find = i => par[i] === i ? i : (par[i] = find(par[i]));
   for (const c of S.cues) for (const k of c.oids) par[find(k)] = find(c.oids[0]);
   const G = new Map();
   S.orig.forEach((o, i) => { const r = find(i); if (!G.has(r)) G.set(r, { origs: [], finals: [] }); G.get(r).origs.push(o); });
@@ -735,188 +852,166 @@ function subGroups() {
   const out = [];
   for (const g of G.values()) {
     const ot = g.origs.map(o => o.text), ft = g.finals.map(f => segsText(f.segs));
-    const colored = g.finals.flatMap(f => f.segs.filter(s => s.c));
-    const same = ot.length === ft.length && ot.every((t, i) => t === ft[i]);
+    const os = g.origs[0].s, oe = g.origs[g.origs.length - 1].e;
+    const textSame = ot.length === ft.length && ot.every((t, i) => t === ft[i]);
+    const timed = g.finals.filter((f, i) => g.finals.length !== g.origs.length || Math.abs(f.s - g.origs[i].s) > 0.04 || Math.abs(f.e - g.origs[i].e) > 0.04);
+    const colored = g.finals.flatMap(f => f.segs.filter(s => s.c).map(s => ({ ...s, line: segsText(f.segs) })));
     const laid = g.finals.filter(f => f.pos || f.size);
-    out.push({ t: g.origs[0].s, ot, ft, colored, laid, changed: !same || colored.length > 0 || laid.length > 0, finals: g.finals });
+    out.push({ t: os, os, oe, ot, ft, textSame, timed, colored, laid, finals: g.finals, changed: !textSame || timed.length > 0 || colored.length > 0 || laid.length > 0 });
   }
   return out.sort((a, b) => a.t - b.t);
 }
 function updateSubStat() {
-  $('#nSub').textContent = S.cues.length;
-  const groups = S.cues.length ? subGroups() : [];
-  const changedIds = new Set(groups.filter(g => g.changed).flatMap(g => g.finals.map(f => f.id)));
-  $('#subStat').textContent = `${groups.filter(g => g.changed).length} 句已改`;
-  const origNote = new Map(); // 改過的句子下面留原文，給 Claude 對照
-  for (const g of groups) if (g.changed && g.finals.length) origNote.set(g.finals[0].id, '原文：' + g.ot.join(' ｜ '));
-  $$('.cue').forEach(r => {
-    const id = +r.dataset.id; r.classList.toggle('chg', changedIds.has(id));
-    const o = r.querySelector('.orig'); if (o) o.textContent = origNote.get(id) || '';
-  });
+  const groups = S.cues.length ? subGroups() : [], n = groups.filter(g => g.changed).length;
+  $('#subStat').textContent = `${n} 句已改`; $('#subStat').classList.toggle('off', !n);
+  const notes = new Map(), chg = new Set();
+  for (const g of groups) {
+    if (!g.changed) continue;
+    g.finals.forEach((f, i) => {
+      chg.add(f.id); const bits = [];
+      if (!g.textSame && i === 0) bits.push(`<s>${esc(g.ot.join(''))}</s>`);
+      if (g.timed.includes(f)) bits.push(`<span class="tm">⏱ 時間改成 ${fmt(f.s)} — ${fmt(f.e)}（原 ${fmt(g.os)} — ${fmt(g.oe)}）</span>`);
+      notes.set(f.id, bits.join('<br>'));
+    });
+  }
+  $$('.cue').forEach(r => { const id = +r.dataset.id; r.classList.toggle('chg', chg.has(id)); const nt = r.querySelector('.note'); if (nt) nt.innerHTML = notes.get(id) || ''; });
 }
-const COLOR_NAMES = { '#FF7A1A': '橘色', '#2EC4B6': '青色', '#FFD23F': '黃色', '#FF4D4D': '紅色' };
 
-/* ---------- 匯出 ---------- */
+/* ================= 匯出 ================= */
 const q = s => `「${s}」`;
-function buildMd(imgPath) {
-  const now = new Date(), pad = n => String(n).padStart(2, '0');
-  const L = [];
+function diffPair(a, b) { // 只留改到的地方，前面帶 3 個字當上下文
+  let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  let j = 0; while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  const st = Math.max(0, i - 3);
+  return [a.slice(st, a.length - j), b.slice(st, b.length - j)];
+}
+function subLines() {
+  const out = [];
+  for (const g of (S.cues.length ? subGroups() : [])) {
+    if (!g.changed) continue;
+    const tag = `[${fmt(g.t)}]`;
+    if (!g.textSame) {
+      const joinO = g.ot.join(''), joinF = g.ft.join('');
+      if (g.ot.length === 1 && g.ft.length === 1) { const [x, y] = diffPair(g.ot[0], g.ft[0]); out.push(`- ${tag} ${x || '（空）'} → ${y || '（刪掉）'}（原句：${g.ot[0]}）`); }
+      else {
+        if (joinO !== joinF) { const [x, y] = diffPair(joinO, joinF); out.push(`- ${tag} ${x} → ${y}（原句：${g.ot.join('｜')}）`); }
+        if (g.ft.length > g.ot.length) out.push(`- ${tag} ${q(g.ft.join('｜'))}拆${g.ft.length === 2 ? '兩' : g.ft.length}句（${g.finals.map(f => fmt(f.s) + '–' + fmt(f.e)).join('｜')}）`);
+        else if (g.ft.length < g.ot.length) out.push(`- ${tag} ${q(g.ot.join('＋'))}併成${g.ft.length === 1 ? '一' : g.ft.length}句`);
+        else out.push(`- ${tag} 重新斷句：${q(g.ot.join('｜'))} → ${q(g.ft.join('｜'))}`);
+      }
+    }
+    if (g.textSame || g.ft.length === g.ot.length) for (const f of g.timed) out.push(`- ${tag} ${q(segsText(f.segs))} 時間改成 ${fmt(f.s)} – ${fmt(f.e)}（原 ${fmt(g.os)} – ${fmt(g.oe)}）`);
+    for (const s of g.colored) out.push(`- ${tag} ${q(s.line)}：${q(s.t)} 改${COLOR_NAMES[s.c] || ''} ${s.c}`);
+    for (const f of g.laid) out.push(`- ${tag} ${q(segsText(f.segs))}：${[f.pos && POS_NAMES[f.pos], f.size && SIZE_NAMES[f.size]].filter(Boolean).join('、')}`);
+  }
+  return out;
+}
+function buildMd(imgPaths) {
+  const now = new Date(), p = n => String(n).padStart(2, '0'), L = [];
   L.push(`# 審片意見：${S.videoName || '（未命名影片）'}`, '');
-  L.push(`- 匯出時間：${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}`);
+  L.push(`- 匯出時間：${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())} ${p(now.getHours())}:${p(now.getMinutes())}`);
   if (S.subName) L.push(`- 字幕檔：${S.subName}`);
   if (V.duration) L.push(`- 影片長度：${fmt(V.duration)}`);
-  L.push('', '## 修改清單', '');
+  L.push('', '## 修改清單');
   if (!S.comments.length) L.push('（無）');
   S.comments.forEach((c, i) => {
-    L.push(`${i + 1}. [${fmt(c.t)}] ${c.text.replace(/\n+/g, ' ')}${c.circled ? '（畫面上有圈出位置）' : ''}`);
-    const p = imgPath && c.img && imgPath(c, i); if (p) L.push(`   ![${fmt(c.t)} 截圖](${encodeURI(p)})`);
+    const has = c.drawn || (c.extra || []).length;
+    L.push(`${i + 1}. [${fmt(c.t)}] — ${c.text.replace(/\n+/g, ' ')}${c.anim ? '【動畫需求】' : ''}${has ? '（有附圖）' : ''}`);
+    if (imgPaths) for (const pth of imgPaths(c, i)) L.push(`   ![${fmt(c.t)}](${encodeURI(pth)})`);
   });
-  L.push('', '## 刪除片段', '');
+  L.push('', `## ✂️ 刪除片段（${S.cuts.length} 段）`);
   if (!S.cuts.length) L.push('（無）');
-  S.cuts.forEach((c, i) => L.push(`${i + 1}. ${fmt(c.s, 2)} → ${fmt(c.e, 2)}（${(c.e - c.s).toFixed(2)} 秒）`));
-  if (S.cuts.length) L.push('', `共 ${S.cuts.length} 段，刪掉 ${S.cuts.reduce((a, c) => a + c.e - c.s, 0).toFixed(1)} 秒`);
-  L.push('', '## 字幕修正', '');
-  const gs = S.cues.length ? subGroups().filter(g => g.changed) : [];
-  if (!gs.length) L.push('（無）');
-  for (const g of gs) {
-    const tag = `[${fmt(g.t, 2)}]`;
-    const textChanged = !(g.ot.length === g.ft.length && g.ot.every((t, i) => t === g.ft[i]));
-    if (textChanged) {
-      if (g.ot.length === 1 && g.ft.length === 1) L.push(`- ${tag} ${q(g.ot[0])} → ${q(g.ft[0])}`);
-      else if (g.ot.length === 1) L.push(`- ${tag} 拆句：${q(g.ot[0])} → ${g.ft.map(q).join(' ｜ ')}`);
-      else if (g.ft.length === 1) L.push(`- ${tag} 合併：${g.ot.map(q).join(' ＋ ')} → ${q(g.ft[0])}`);
-      else L.push(`- ${tag} 重新斷句：${g.ot.map(q).join(' ｜ ')} → ${g.ft.map(q).join(' ｜ ')}`);
-    } else {
-      L.push(`- ${tag} ${g.ft.map(q).join(' ｜ ')}`);
-    }
-    for (const s of g.colored) L.push(`  - 變色：${q(s.t)} 改成${COLOR_NAMES[s.c] || ''} ${s.c}`);
-    for (const f of g.laid) L.push(`  - 版面：${q(segsText(f.segs))} ${[f.pos && optName(POS_OPTS, f.pos), f.size && optName(SIZE_OPTS, f.size)].filter(Boolean).join('、')}`);
-  }
+  S.cuts.forEach(c => L.push(`- ${fmt(c.s)} – ${fmt(c.e)}`));
+  if (S.cuts.length) L.push(`（共刪 ${S.cuts.reduce((a, c) => a + c.e - c.s, 0).toFixed(1)} 秒）`);
+  L.push('', '## 📝 字幕修正');
+  const sl = subLines(); L.push(...(sl.length ? sl : ['（無）']));
   return L.join('\n') + '\n';
 }
 function stamp() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
-function dataUrlToBlob(u) { const [h, b] = u.split(','); const bin = atob(b); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: h.match(/:(.*?);/)[1] }); }
+function dataUrlToBlob(u) { const [h, b] = u.split(','), bin = atob(b), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: h.match(/:(.*?);/)[1] }); }
 function download(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
-const imgName = (c, i) => `${String(i + 1).padStart(2, '0')}_${fmt(c.t, 0).replace(/:/g, 'm')}s.jpg`;
+function imagesOf(c, i) { // [{name, data}]
+  const base = `${String(i + 1).padStart(2, '0')}_${fmt(c.t, 1).replace(/:/g, 'm')}s`, out = [];
+  if (c.img && (c.drawn || !(c.extra || []).length)) out.push({ name: base + '.jpg', data: c.img });
+  (c.extra || []).forEach((d, k) => out.push({ name: `${base}_插圖${k + 1}.jpg`, data: d }));
+  return out;
+}
 async function exportMd() {
   if (!S.comments.length && !S.cuts.length && !S.cues.length) return toast('還沒有任何審片意見');
   const stem = (S.videoName || 'video').replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]/g, '_');
-  const base = `審片意見_${stem}_${stamp()}`, imgDir = base + '_截圖';
-  const withImg = S.comments.filter(c => c.img);
-  // Chrome / Edge：選一個資料夾，.md 和截圖一起存進去
-  if (window.showDirectoryPicker) {
+  const base = `審片意見_${stem}_${stamp()}`, imgDir = base + '_附圖';
+  const all = S.comments.flatMap((c, i) => imagesOf(c, i));
+  if (window.showDirectoryPicker) { // Chrome / Edge：選資料夾，.md 和附圖一起存
     try {
       const dir = await showDirectoryPicker({ mode: 'readwrite' });
-      if (withImg.length) {
-        const sub = await dir.getDirectoryHandle(imgDir, { create: true });
-        for (const [i, c] of S.comments.entries()) if (c.img) {
-          const w = await (await sub.getFileHandle(imgName(c, i), { create: true })).createWritable();
-          await w.write(dataUrlToBlob(c.img)); await w.close();
-        }
-      }
+      if (all.length) { const sub = await dir.getDirectoryHandle(imgDir, { create: true }); for (const im of all) { const w = await (await sub.getFileHandle(im.name, { create: true })).createWritable(); await w.write(dataUrlToBlob(im.data)); await w.close(); } }
       const w = await (await dir.getFileHandle(base + '.md', { create: true })).createWritable();
-      await w.write(new Blob([buildMd((c, i) => `${imgDir}/${imgName(c, i)}`)], { type: 'text/markdown' })); await w.close();
-      return toast(`已存好：${base}.md${withImg.length ? `（截圖在「${imgDir}」資料夾）` : ''}`, 4000);
-    } catch (e) {
-      if (e.name === 'AbortError') return;
-      // 其他錯誤：改用一般下載
-    }
+      await w.write(new Blob([buildMd((c, i) => imagesOf(c, i).map(im => `${imgDir}/${im.name}`))], { type: 'text/markdown' })); await w.close();
+      return toast(`已存好 ${base}.md${all.length ? `（附圖在「${imgDir}」資料夾）` : ''}`, 4000);
+    } catch (e) { if (e.name === 'AbortError') return; }
   }
-  download(new Blob([buildMd((c, i) => `${imgDir}_${imgName(c, i)}`)], { type: 'text/markdown' }), base + '.md');
-  for (const [i, c] of S.comments.entries()) if (c.img) download(dataUrlToBlob(c.img), `${imgDir}_${imgName(c, i)}`);
-  toast(`已下載 ${base}.md${withImg.length ? ` 和 ${withImg.length} 張截圖（瀏覽器若問「允許下載多個檔案」請按允許）` : ''}`, 5000);
+  download(new Blob([buildMd((c, i) => imagesOf(c, i).map(im => `${imgDir}_${im.name}`))], { type: 'text/markdown' }), base + '.md');
+  for (const im of all) download(dataUrlToBlob(im.data), `${imgDir}_${im.name}`);
+  toast(`已下載 ${base}.md${all.length ? ` 和 ${all.length} 張附圖（瀏覽器若問「允許下載多個檔案」請按允許）` : ''}`, 5000);
 }
 $('#btnExport').onclick = exportMd;
-// 修正後字幕：顏色用 <font color>，位置／大小用 {pos:..}{size:..}，「 / 」還原成換行（第二行＝英文）
-function srtTs(t) { const ms = Math.round(Math.max(0, t) * 1000), p = (n, k = 2) => String(n).padStart(k, '0');
-  return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`; }
-function exportSrt() {
-  if (!S.cues.length) return toast('還沒有字幕');
-  const out = S.cues.map((c, i) => {
-    const body = c.segs.map(g => g.c ? `<font color="${g.c}">${g.t}</font>` : g.t).join('').split(' / ').join('\n');
-    const tags = (c.pos ? `{pos:${c.pos}}` : '') + (c.size ? `{size:${c.size}}` : '');
-    return `${i + 1}\n${srtTs(c.s)} --> ${srtTs(c.e)}\n${tags}${body}\n`;
-  }).join('\n');
-  const stem = (S.subName || S.videoName || 'subtitle').replace(/\.[^.]+$/, '');
-  download(new Blob([out], { type: 'text/plain' }), `${stem}_修正.srt`);
-  toast(`已下載 ${stem}_修正.srt`);
-}
-$('#btnSrt').onclick = exportSrt;
 $('#btnCopy').onclick = async () => {
-  const txt = buildMd(null) + (S.comments.some(c => c.img) ? '\n（截圖請看匯出的 .md 檔）\n' : '');
-  try { await navigator.clipboard.writeText(txt); }
-  catch (e) { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
-  toast('已複製，可以直接貼給 Claude Code');
+  const txt = buildMd(null);
+  try { await navigator.clipboard.writeText(txt); } catch (e) { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
+  toast('已複製，直接貼到 Claude Code，跟它說「照審片意見改」');
 };
-$('#btnReset').onclick = () => {
-  if (!S.videoName) return;
-  if (!confirm('確定清空這支影片的所有留言、刪除片段和字幕修改？（清了救不回來，建議先匯出）')) return;
-  S.comments = []; S.cuts = []; S.cues = []; S.orig = []; S.subName = '';
-  try { localStorage.removeItem('shb:' + S.videoName); } catch (e) {}
-  renderAll();
+// 修正後字幕 .srt（給 burn_subs.py）：顏色 <font color>，位置／大小 {pos:..}{size:..}，「 / 」還原成換行
+function srtTs(t) { const ms = Math.round(Math.max(0, t) * 1000), p = (n, k = 2) => String(n).padStart(k, '0'); return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`; }
+$('#btnSrt').onclick = () => {
+  if (!S.cues.length) return toast('還沒有字幕');
+  const out = S.cues.map((c, i) => `${i + 1}\n${srtTs(c.s)} --> ${srtTs(c.e)}\n${(c.pos ? `{pos:${c.pos}}` : '') + (c.size ? `{size:${c.size}}` : '')}${c.segs.map(g => g.c ? `<font color="${g.c}">${g.t}</font>` : g.t).join('').split(' / ').join('\n')}\n`).join('\n');
+  const stem = (S.subName || S.videoName || 'subtitle').replace(/\.[^.]+$/, '');
+  download(new Blob([out], { type: 'text/plain' }), `${stem}_修正.srt`); toast(`已下載 ${stem}_修正.srt`);
 };
 
-/* ---------- 分頁 ---------- */
-$$('.tabs button').forEach(b => b.onclick = () => {
-  $$('.tabs button').forEach(x => x.classList.toggle('cur', x === b));
-  $$('.pane').forEach(p => p.classList.toggle('cur', p.id === 'pane-' + b.dataset.tab));
-});
-
-/* ---------- 快捷鍵 ---------- */
+/* ================= 快捷鍵 ================= */
 document.addEventListener('keydown', e => {
   if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = e.key.toLowerCase();
-  if (k === ' ') { e.preventDefault(); togglePlay(); }
-  else if (k === 'x') markCut();
-  else if (k === 'i') setIn();
-  else if (k === 'o') setOut();
-  else if (k === 'escape') { clearSel(); $('#lightbox').style.display = 'none'; }
-  else if (k === 'arrowleft') { e.preventDefault(); seek(V.currentTime - (e.shiftKey ? 5 : 1)); }
-  else if (k === 'arrowright') { e.preventDefault(); seek(V.currentTime + (e.shiftKey ? 5 : 1)); }
+  const k = e.key;
+  const act = {
+    ' ': () => togglePlay(), x: markCut, X: markCut, i: setIn, I: setIn, o: setOut, O: setOut, '[': setIn, ']': setOut,
+    ArrowLeft: () => seek(V.currentTime - (e.shiftKey ? 5 : 1)), ArrowRight: () => seek(V.currentTime + (e.shiftKey ? 5 : 1)),
+    ',': () => { V.pause(); seek(V.currentTime - frameDur); }, '.': () => { V.pause(); seek(V.currentTime + frameDur); },
+    d: () => setMode(mode === 'draw' ? null : 'draw'), D: () => setMode(mode === 'draw' ? null : 'draw'),
+    '=': () => setViewDur(view.d * 0.7), '+': () => setViewDur(view.d * 0.7), '-': () => setViewDur(view.d / 0.7),
+    Escape: () => { clearSel(); closePop(); $('#lightbox').style.display = 'none'; if (mode) setMode(null); },
+  }[k];
+  if (act) { e.preventDefault(); act(); }
 });
 
-/* ---------- 主迴圈 ---------- */
-let lastCueT = -1;
+/* ================= 主迴圈 ================= */
+let lastCueT = -1, lastClock = '';
 function loop() {
   const t = V.currentTime || 0;
   if (previewEnd != null && t >= previewEnd) { V.pause(); previewEnd = null; }
   if (V.duration) {
-    $('#timeNow').textContent = `${fmt(t)} / ${fmt(V.duration)}`;
-    if (!V.paused) {
-      if (t > view.s + view.d * 0.95 || t < view.s) { view.s = t - view.d * 0.1; clampView(); }
-      tlDirty = true;
-    }
+    const clock = `${fmt(t)} / ${fmt(V.duration)}`; if (clock !== lastClock) { $('#clock').textContent = clock; lastClock = clock; if (!draft.lock) renderDraft(); }
+    if (!drag || drag.mode !== 'edge') $('#seek').value = Math.round(t / V.duration * 1000);
+    if (!V.paused) { if (t > view.s + view.d * 0.95 || t < view.s) { view.s = t - view.d * 0.1; clampView(); } dirty = true; }
     if (Math.abs(t - lastCueT) > 0.08 && S.cues.length) {
-      lastCueT = t;
-      const cur = S.cues.find(c => t >= c.s && t < c.e);
+      lastCueT = t; const cur = S.cues.find(c => t >= c.s && t < c.e);
       $$('.cue.now').forEach(r => { if (!cur || +r.dataset.id !== cur.id) r.classList.remove('now'); });
-      if (cur) {
-        const row = document.querySelector(`.cue[data-id="${cur.id}"]`);
-        if (row && !row.classList.contains('now')) {
-          row.classList.add('now');
-          if (!isTyping(document.activeElement) && !V.paused) row.scrollIntoView({ block: 'nearest' });
-        }
-      }
+      if (cur) { const row = document.querySelector(`.cue[data-id="${cur.id}"]`); if (row && !row.classList.contains('now')) { row.classList.add('now'); if (!isTyping(document.activeElement) && !V.paused) row.scrollIntoView({ block: 'nearest' }); } }
+      dirty = true;
     }
   }
-  if (tlDirty) { drawTL(); tlDirty = false; }
+  if (dirty) { drawTL(); drawMini(); dirty = false; }
   requestAnimationFrame(loop);
 }
-V.addEventListener('seeked', () => tlDirty = true);
+function renderAll() { renderDraft(); renderComments(); renderCuts(); renderSubs(); updateSel(); dirty = true; }
 
-function renderAll() { renderLock(); renderComments(); renderCuts(); renderSubs(); updateSelInfo(); tlDirty = true; }
-
-/* ---------- 從連結打開：審片小幫手.html?video=影片路徑&srt=字幕路徑 ---------- */
+/* 從連結打開：審片小幫手.html?video=影片&srt=字幕（review_server.py 會這樣開） */
 (async function init() {
   renderAll(); requestAnimationFrame(loop);
-  const P = new URLSearchParams(location.search);
-  const v = P.get('video'), s = P.get('srt');
+  const P = new URLSearchParams(location.search), v = P.get('video'), s = P.get('srt');
   const base = u => { const n = u.split(/[\\/]/).pop(); try { return decodeURIComponent(n); } catch (e) { return n; } };
   if (v) loadVideo(v, base(v), null);
-  if (s) {
-    try { const r = await fetch(s); if (!r.ok) throw 0; loadSubs(await r.text(), base(s)); }
-    catch (e) { toast('⚠️ 字幕檔讀不到，請按「📝 載入字幕檔」手動選'); }
-  }
+  if (s) { try { const r = await fetch(s); if (!r.ok) throw 0; loadSubs(await r.text(), base(s)); } catch (e) { toast('⚠️ 字幕檔讀不到，請按「載入字幕檔」手動選'); } }
 })();
 </script>
 </body>
