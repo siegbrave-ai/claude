@@ -14,9 +14,10 @@
 ## 状态
 
 - ✅ 已看完整支视频的画面（每 5 秒一张），以下内容都是从画面读到的
-- ⏳ **还没完成：语音转文字**（Whisper medium 模型下载被网络挡住，网址已开放，下一个 session 重新跑即可）。转完要补充他口头讲、但画面没写的细节
-- ⏳ 审片小帮手：还没开始做
-- ⏳ 踩雷清单：只整理了画面上看得到的部分
+- ✅ 语音转文字完成（faster-whisper medium，zh；原稿 `ref/transcript.txt` 不进 git）。口述补充已写进 `docs/editing-workflow.md`
+- ✅ 审片小帮手：`tools/審片小幫手.html`（单一 HTML）+ `tools/review_server.py`（选用，Claude Code 给链接用）
+- ✅ 踩雷清单：`docs/pitfall-checklist.md`（他的 3 条 + 口述补充 + 频道规则，每条标来源）
+- ⏳ 还没做：剪辑风格档、标竿档、初剪/字幕的 Python 脚本、字幕「位置和大小」按钮
 
 ## 他的流程（画面上看到的）
 
