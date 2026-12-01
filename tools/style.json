@@ -1,0 +1,27 @@
+{
+  "_說明": "剪輯風格檔的數字版，tools/burn_subs.py 會讀這份。標 _暫定 的數字還沒經過審片確認，審完滿意再改並把 _暫定 拿掉。說明見 docs/editing-style.md",
+
+  "font": "Microsoft JhengHei",
+  "bold": true,
+
+  "size_ratio": 0.055,
+  "size_ratio_暫定": true,
+  "en_size_ratio": 0.036,
+  "en_size_ratio_暫定": true,
+
+  "primary_color": "#F5F5F5",
+  "keyword_color": "#FF7A1A",
+  "en_color": "#FF7A1A",
+
+  "outline_color": "#0E1116",
+  "outline_ratio": 0.004,
+  "outline_ratio_暫定": true,
+
+  "margin_bottom_ratio": 0.08,
+  "margin_bottom_ratio_暫定": true,
+  "margin_side_ratio": 0.06,
+  "margin_side_ratio_暫定": true,
+
+  "size_scale": { "small": 0.8, "large": 1.25, "xlarge": 1.6 },
+  "size_scale_暫定": true
+}

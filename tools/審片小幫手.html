@@ -203,6 +203,7 @@ input[type=file]{display:none}
       <button class="sw" data-c="#FF4D4D" title="紅色" style="background:#FF4D4D"></button>
       <button data-c="" title="恢復白色" style="padding:3px 8px;font-size:12px">清除顏色</button>
       <span id="subStat">0 句已改</span>
+      <button id="btnSrt" title="下載改好的字幕，給 burn_subs.py 燒字幕用" style="padding:3px 8px;font-size:12px">⬇ 修正後字幕 (.srt)</button>
     </div>
     <div class="hint" style="margin:6px 0 4px">錯字直接改（改過的會變橘色，下面留原文）　<kbd>Enter</kbd> 或 <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 在游標處拆句　句首按 <kbd>Backspace</kbd> 合併到上一句　點時間碼跳到那一句　每句下面可以改位置和大小</div>
     <div id="subList"></div>
@@ -826,6 +827,21 @@ async function exportMd() {
   toast(`已下載 ${base}.md${withImg.length ? ` 和 ${withImg.length} 張截圖（瀏覽器若問「允許下載多個檔案」請按允許）` : ''}`, 5000);
 }
 $('#btnExport').onclick = exportMd;
+// 修正後字幕：顏色用 <font color>，位置／大小用 {pos:..}{size:..}，「 / 」還原成換行（第二行＝英文）
+function srtTs(t) { const ms = Math.round(Math.max(0, t) * 1000), p = (n, k = 2) => String(n).padStart(k, '0');
+  return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`; }
+function exportSrt() {
+  if (!S.cues.length) return toast('還沒有字幕');
+  const out = S.cues.map((c, i) => {
+    const body = c.segs.map(g => g.c ? `<font color="${g.c}">${g.t}</font>` : g.t).join('').split(' / ').join('\n');
+    const tags = (c.pos ? `{pos:${c.pos}}` : '') + (c.size ? `{size:${c.size}}` : '');
+    return `${i + 1}\n${srtTs(c.s)} --> ${srtTs(c.e)}\n${tags}${body}\n`;
+  }).join('\n');
+  const stem = (S.subName || S.videoName || 'subtitle').replace(/\.[^.]+$/, '');
+  download(new Blob([out], { type: 'text/plain' }), `${stem}_修正.srt`);
+  toast(`已下載 ${stem}_修正.srt`);
+}
+$('#btnSrt').onclick = exportSrt;
 $('#btnCopy').onclick = async () => {
   const txt = buildMd(null) + (S.comments.some(c => c.img) ? '\n（截圖請看匯出的 .md 檔）\n' : '');
   try { await navigator.clipboard.writeText(txt); }
