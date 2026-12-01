@@ -46,7 +46,7 @@ Windows 上会不会有类似拦截：⚠️ 未證實（我们的小帮手是 H
 
 | 他的 | 用途 | 我们的替代 |
 |---|---|---|
-| Skill（流程 + 124 条踩雷清单 + 剪辑风格档 + 顺畅度标竿） | 给 AI 看 | `docs/editing-workflow.md`（本文件）+ `docs/pitfall-checklist.md` + 风格档（待建，见第 5 节） |
+| Skill（流程 + 124 条踩雷清单 + 剪辑风格档 + 顺畅度标竿） | 给 AI 看 | `docs/editing-workflow.md`（本文件）+ `docs/pitfall-checklist.md` + `docs/editing-style.md`（风格档，见第 5 节） |
 | 4 支 Python 脚本范本（初剪、字幕、动画） | **不是给你跑的**，是让 Claude Code 照着改 | `tools/transcribe.py`、`tools/apply_cuts.py`、`tools/burn_subs.py` ✅；动画 ⏳ |
 | 审片小帮手 | 给你看片、标修改 | `tools/審片小幫手.html` ✅ |
 
