@@ -96,6 +96,9 @@ textarea:focus{outline:none;border-color:var(--teal)}
 .ed:focus{border-color:var(--teal);background:#0B0F14}
 .orig{color:var(--mute);font-size:12px;padding:2px 6px 0}
 .orig:empty{display:none}
+.lay{display:flex;gap:6px;padding:3px 6px 0;align-items:center}
+.lay select{background:#0B0F14;color:var(--mute);border:1px solid var(--line);border-radius:6px;font:inherit;font-size:12px;padding:1px 4px}
+.lay select.set{color:var(--orange);border-color:var(--orange)}
 
 #lightbox{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;place-items:center;z-index:50;cursor:zoom-out}
 #lightbox img{max-width:92vw;max-height:88vh;border-radius:8px}
@@ -201,7 +204,7 @@ input[type=file]{display:none}
       <button data-c="" title="恢復白色" style="padding:3px 8px;font-size:12px">清除顏色</button>
       <span id="subStat">0 句已改</span>
     </div>
-    <div class="hint" style="margin:6px 0 4px">錯字直接改（改過的會變橘色，下面留原文）　<kbd>Enter</kbd> 或 <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 在游標處拆句　句首按 <kbd>Backspace</kbd> 合併到上一句　點時間碼跳到那一句</div>
+    <div class="hint" style="margin:6px 0 4px">錯字直接改（改過的會變橘色，下面留原文）　<kbd>Enter</kbd> 或 <kbd>Ctrl</kbd>+<kbd>Enter</kbd> 在游標處拆句　句首按 <kbd>Backspace</kbd> 合併到上一句　點時間碼跳到那一句　每句下面可以改位置和大小</div>
     <div id="subList"></div>
   </div>
 </section>
@@ -645,14 +648,21 @@ function splitSegs(segs, off) {
   return [normSegs(chars.slice(0, k)), normSegs(chars.slice(k))];
 }
 const edOf = id => document.querySelector(`.cue[data-id="${id}"] .ed`);
+// 每句字幕的位置 / 大小（空白 = 照風格檔預設）
+const POS_OPTS = [['', '位置：預設'], ['top', '移到上方'], ['middle', '移到中間'], ['bottom', '移到下方']];
+const SIZE_OPTS = [['', '大小：預設'], ['small', '縮小'], ['large', '放大'], ['xlarge', '特大（強調）']];
+const optHtml = (opts, v) => opts.map(([k, t]) => `<option value="${k}"${(v || '') === k ? ' selected' : ''}>${t}</option>`).join('');
+const optName = (opts, v) => (opts.find(o => o[0] === v) || ['', ''])[1];
 function renderSubs() {
   const L = $('#subList');
   if (!S.cues.length) { L.innerHTML = '<div class="empty">還沒有字幕<br>按上面的「📝 載入字幕檔」（.srt / .vtt）</div>'; updateSubStat(); return; }
   L.innerHTML = '';
   for (const c of S.cues) {
     const row = document.createElement('div'); row.className = 'cue'; row.dataset.id = c.id;
-    row.innerHTML = `<button class="tc mono" title="跳到這一句">${fmt(c.s, 2)}<br>${fmt(c.e, 2)}</button><div><div class="ed" contenteditable="true" spellcheck="false"></div><div class="orig"></div></div>`;
+    row.innerHTML = `<button class="tc mono" title="跳到這一句">${fmt(c.s, 2)}<br>${fmt(c.e, 2)}</button><div><div class="ed" contenteditable="true" spellcheck="false"></div><div class="orig"></div>
+      <div class="lay"><select data-k="pos" title="這句字幕的位置">${optHtml(POS_OPTS, c.pos)}</select><select data-k="size" title="這句字幕的大小">${optHtml(SIZE_OPTS, c.size)}</select></div></div>`;
     fillEd(row.querySelector('.ed'), c.segs); L.appendChild(row);
+    row.querySelectorAll('select').forEach(x => x.classList.toggle('set', !!x.value));
   }
   updateSubStat();
 }
@@ -664,6 +674,12 @@ L_SUB.addEventListener('click', e => {
 L_SUB.addEventListener('input', e => {
   const ed = e.target.closest('.ed'); if (!ed) return;
   const c = S.cues.find(x => x.id === +ed.closest('.cue').dataset.id); c.segs = readSegs(ed);
+  updateSubStat(); save();
+});
+L_SUB.addEventListener('change', e => {
+  const sel = e.target.closest('.lay select'); if (!sel) return;
+  const c = S.cues.find(x => x.id === +sel.closest('.cue').dataset.id);
+  c[sel.dataset.k] = sel.value || null; sel.classList.toggle('set', !!sel.value);
   updateSubStat(); save();
 });
 L_SUB.addEventListener('paste', e => {
@@ -680,7 +696,7 @@ L_SUB.addEventListener('keydown', e => {
     if (o.a <= 0 || o.a >= len) return toast('游標要放在句子中間，才能拆成兩句');
     const [a, b] = splitSegs(segs, o.a);
     const tm = c.s + (c.e - c.s) * (o.a / len); // 時間按字數比例分
-    const n = { id: nextId++, s: tm, e: c.e, segs: b, oids: c.oids.slice() };
+    const n = { id: nextId++, s: tm, e: c.e, segs: b, oids: c.oids.slice(), pos: c.pos || null, size: c.size || null };
     c.segs = a; c.e = tm; S.cues.splice(idx + 1, 0, n);
     renderSubs(); const ne = edOf(n.id); ne.focus(); setSel(ne, 0); save();
   } else if (e.key === 'Backspace') {
@@ -720,7 +736,8 @@ function subGroups() {
     const ot = g.origs.map(o => o.text), ft = g.finals.map(f => segsText(f.segs));
     const colored = g.finals.flatMap(f => f.segs.filter(s => s.c));
     const same = ot.length === ft.length && ot.every((t, i) => t === ft[i]);
-    out.push({ t: g.origs[0].s, ot, ft, colored, changed: !same || colored.length > 0, finals: g.finals });
+    const laid = g.finals.filter(f => f.pos || f.size);
+    out.push({ t: g.origs[0].s, ot, ft, colored, laid, changed: !same || colored.length > 0 || laid.length > 0, finals: g.finals });
   }
   return out.sort((a, b) => a.t - b.t);
 }
@@ -772,6 +789,7 @@ function buildMd(imgPath) {
       L.push(`- ${tag} ${g.ft.map(q).join(' ｜ ')}`);
     }
     for (const s of g.colored) L.push(`  - 變色：${q(s.t)} 改成${COLOR_NAMES[s.c] || ''} ${s.c}`);
+    for (const f of g.laid) L.push(`  - 版面：${q(segsText(f.segs))} ${[f.pos && optName(POS_OPTS, f.pos), f.size && optName(SIZE_OPTS, f.size)].filter(Boolean).join('、')}`);
   }
   return L.join('\n') + '\n';
 }
