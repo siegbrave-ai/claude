@@ -4,7 +4,7 @@
 </head><body>
 <canvas id="c"></canvas>
 <script>
-// 「AI問我就對了」片頭：render(t) 依時間繪製畫面，t 單位為秒，總長 5 秒
+// 「Jess學AI」片頭（原「AI問我就對了」，12/2 改名，動畫不變）：render(t) 依時間繪製畫面，t 單位為秒，總長 5 秒
 const W = +(new URLSearchParams(location.search).get('w') || 1920);
 const H = +(new URLSearchParams(location.search).get('h') || 1080);
 const cv = document.getElementById('c'); cv.width = W; cv.height = H;
@@ -130,9 +130,9 @@ function render(t) {
   const ti = prog(t, 3.4, 4.3);
   if (ti > 0) {
     g.save(); g.textBaseline = 'middle'; g.textAlign = 'center';
-    const fs = (PORTRAIT ? 128 : 190) * S, y = cy + 110 * S;
+    const fs = (PORTRAIT ? 190 : 230) * S, y = cy + 110 * S;
     g.font = `900 ${fs}px ${FONT}`;
-    const chars = ['AI', '問', '我', '就', '對', '了'];
+    const chars = ['Jess', '學', 'AI'];
     const ws = chars.map(c => g.measureText(c).width), gap = 14 * S;
     const total = ws.reduce((a, b) => a + b, 0) + gap * (chars.length - 1);
     let x = cx - total / 2;
@@ -140,7 +140,7 @@ function render(t) {
       const k = prog(t, 3.4 + i * .07, 3.75 + i * .07), sc = back(k);
       if (k > 0) {
         g.save(); g.translate(x + ws[i] / 2, y); g.scale(sc, sc); g.globalAlpha = Math.min(1, k * 2);
-        const isAI = i === 0;
+        const isAI = c === 'AI';
         g.shadowBlur = 50 * S; g.shadowColor = isAI ? ORANGE : 'rgba(46,196,182,.8)';
         g.fillStyle = isAI ? ORANGE : WHITE; g.fillText(c, 0, 0);
         g.restore();
@@ -171,7 +171,7 @@ function render(t) {
     g.beginPath(); g.roundRect(cx - w / 2, y - 36 * S, w, 72 * S, 36 * S); g.fill(); g.stroke();
     g.fillStyle = TEAL; g.fillText(txt, cx, y + 2 * S);
     g.font = `600 ${30 * S}px ${FONT}`; g.fillStyle = 'rgba(255,122,26,.9)'; g.fillText("Let's unbox it!", cx, y + 78 * S);
-    g.font = `500 ${28 * S}px ${FONT}`; g.fillStyle = 'rgba(245,245,245,.6)'; g.fillText('@AI問我就對了', cx, y + 130 * S);
+    g.font = `500 ${28 * S}px ${FONT}`; g.fillStyle = 'rgba(245,245,245,.6)'; g.fillText('Jess Learns AI', cx, y + 130 * S);
     g.restore();
   }
   g.setTransform(1, 0, 0, 1, 0, 0);
