@@ -7,6 +7,14 @@
 - **每个主题开一个新 session**，不要把不同主题混在同一个 session 里。
 - 开始前先读 `docs/` 里的交接笔记和 `docs/channel-guide.md`，接着上次的进度做，不要从头来。
 
+## 剪片：每支片都照剪辑流程，每一回都用审片小帮手
+
+- 剪片前读 `docs/editing-workflow.md`（5 个阶段、2 个必停点）和 `docs/pitfall-checklist.md`（开剪前读一次，交片前再对一次）。
+- 每次初剪或字幕版剪完，用审片小帮手给用户审：`python tools/review_server.py "<影片路径>" --srt "<字幕路径>"`（会自动开浏览器）。不能用时，请用户双击 `tools/審片小幫手.html` 再把影片拖进去。
+- 用户贴回审片意见并说「照审片意见改」→ 一条一条改，改完再开小帮手给下一回。
+- 同一个问题犯第三次 → 写进 `docs/pitfall-checklist.md` 的 E 区（哪支片踩到 + 以后怎么做）。
+- 做片前先 `git pull`，拿到最新的小帮手和清单。
+
 ## 视频制作：先做 storyboard，确认后才生成视频
 
 在生成任何视频之前（不管是用 ffmpeg、脚本还是 AI 视频工具），必须先做一份 storyboard 给用户看，等用户确认后才开始渲染视频。
