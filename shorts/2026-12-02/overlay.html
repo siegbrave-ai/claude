@@ -171,9 +171,45 @@ function endcard(t) {
   }
 }
 
+
+// ?layer=cover：眼神飄的秒數改放 B-roll（不透明整格），聲音照留
+const COVER = [[21.0, 24.20, 'sb'], [28.7, 32.61, 'old']];
+const imSB = new Image(); imSB.src = '../../intro/frame_3.10.png';
+const imOld = new Image(); imOld.src = 'assets/old_v_4.4.jpg';
+function cover(t) {
+  const c = COVER.find(([a, b]) => t >= a && t < b); if (!c) return false;
+  const [a, b, kind] = c, k = (t - a) / (b - a);
+  plate(-1);
+  if (kind === 'sb') {
+    g.save(); g.translate(540, 820); const z = 1 + .08 * k; g.scale(z, z);
+    g.shadowColor = 'rgba(255,122,26,.5)'; g.shadowBlur = 50; g.fillStyle = BG; rr(-500, -290, 1000, 580, 24); g.fill(); g.shadowBlur = 0;
+    g.save(); rr(-490, -280, 980, 560, 18); g.clip(); g.drawImage(imSB, -490, -280, 980, 560); g.restore();
+    g.strokeStyle = T; g.lineWidth = 4; rr(-490, -280, 980, 560, 18); g.stroke(); g.restore();
+    const e = eo(pr(t, a, a + .4)); g.globalAlpha = e;
+    g.font = `900 46px ${F}`; const s1 = '分鏡 鏡4：紙箱爆開', w = g.measureText(s1).width + 60;
+    g.fillStyle = T; rr(540 - w / 2, 420, w, 76, 38); g.fill(); txt(s1, 540, 473, 46, BG, 900, 'center');
+    txt('「再突出一點」→ 紙箱更大、加火花和衝擊波', 540, 1220, 40, W, 700, 'center'); g.globalAlpha = 1;
+  } else {
+    g.save(); g.translate(540, 800); const z = 1.02 - .04 * k; g.scale(z, z);
+    g.globalAlpha = 1 - .45 * pr(t, a + 1.6, a + 2.2); g.drawImage(imOld, -300, -533, 600, 1066); g.restore(); g.globalAlpha = 1;
+    // 舊名字劃掉
+    const s = eo(pr(t, a + .9, a + 1.5)); g.save(); g.translate(540, 865); g.rotate(-.06);
+    g.fillStyle = O; g.shadowColor = O; g.shadowBlur = 30; g.fillRect(-300, -10, 600 * s, 22); g.restore();
+    const n = bk(pr(t, a + 2.0, a + 2.4));
+    if (n > 0) { g.save(); g.translate(540, 1150); g.scale(n, n); g.font = `900 120px ${F}`;
+      const w1 = g.measureText('Jess學').width, w2 = g.measureText('AI？').width, x0 = -(w1 + w2) / 2;
+      g.textAlign = 'left'; g.lineWidth = 16; g.strokeStyle = BG; g.strokeText('Jess學AI？', x0, 0);
+      g.fillStyle = W; g.fillText('Jess學', x0, 0); g.fillStyle = O; g.fillText('AI？', x0 + w1, 0); g.restore(); }
+    g.font = `900 44px ${F}`; const s1 = '改名前', w = g.measureText(s1).width + 60;
+    g.fillStyle = '#5c6a77'; rr(540 - w / 2, 170, w, 76, 38); g.fill(); txt(s1, 540, 223, 44, W, 900, 'center');
+  }
+  return true;
+}
+
 window.render = t => {
   g.clearRect(0, 0, 1080, 1920);
   if (LAYER === 'bg') { plate(t); return; }
+  if (LAYER === 'cover') { cover(t); return; }
   brand(t); steps(t); moments(t); sub(t); endcard(t);
 };
 window.TOTAL = TOTAL; window.END = END;

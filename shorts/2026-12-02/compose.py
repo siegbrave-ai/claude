@@ -7,6 +7,7 @@ from PIL import Image
 from rembg import remove, new_session
 
 BASE, FG, BGD, OUT = sys.argv[1:5]
+COV = sys.argv[5] if len(sys.argv) > 5 else ''  # overlay.html?layer=cover 的幀：有就整格替換（眼神飄的地方）
 Wd, Hd, FPS, TOTAL, END = 1080, 1920, 30, 56.2, 53.49
 # Jess 鏡頭：(開始, 結束, 推近方式)
 JESS = [(0, 3.55, 'in'), (8.55, 13.93, 'in'), (19.63, 24.20, 'in'), (27.46, 32.61, 'punch'),
@@ -28,6 +29,8 @@ for i in range(n):
     else:
         fr = last
     seg = next((s for s in JESS if s[0] <= t < s[1]), None)
+    cvp = os.path.join(COV, f'f{i:04d}.jpg') if COV else ''
+    if cvp and os.path.exists(cvp): fr = np.asarray(Image.open(cvp).convert('RGB')); seg = None
     if seg:
         small = Image.fromarray(fr).resize((540, 960))
         m = np.asarray(remove(small, session=sess, only_mask=True), np.float32) / 255
