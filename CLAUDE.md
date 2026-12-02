@@ -10,7 +10,9 @@
 ## 剪片：每支片都照剪辑流程，每一回都用审片小帮手
 
 - 剪片前读 `docs/editing-workflow.md`（5 个阶段、2 个必停点）和 `docs/pitfall-checklist.md`（开剪前读一次，交片前再对一次）。
-- 每次初剪或字幕版剪完，用审片小帮手给用户审：`python tools/review_server.py "<影片路径>" --srt "<字幕路径>"`（会自动开浏览器）。不能用时，请用户双击 `tools/審片小幫手.html` 再把影片拖进去。
+- **每次初剪或字幕版剪完，马上自动打开审片小帮手给用户，不用等用户开口**：
+  - 云端剪的：`python tools/make_review_page.py "<影片>" ["<字幕.srt>"]` → 用 SendUserFile（display: render）把产出的 `_審片.html` 发给用户，影片已内嵌，打开就能看、能留言
+  - Windows 电脑剪的：`python tools/review_server.py "<影片路径>" --srt "<字幕路径>"`（会自动开浏览器）。不能用时，请用户双击 `tools/審片小幫手.html` 再把影片拖进去。
 - 用户贴回审片意见并说「照审片意见改」→ 一条一条改，改完再开小帮手给下一回。
 - 同一个问题犯第三次 → 写进 `docs/pitfall-checklist.md` 的 E 区（哪支片踩到 + 以后怎么做）。
 - 做片前先 `git pull`，拿到最新的小帮手和清单。
