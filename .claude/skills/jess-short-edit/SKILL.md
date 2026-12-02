@@ -45,3 +45,10 @@ description: 剪「Jess學AI」頻道的影片（Short / 長片）。用戶說�
 ## 5. 定版
 
 用戶說「定版」或「可以了」→ 對一次 `docs/pitfall-checklist.md` → 發 1080p 上傳版 + 各平台標題文案。同一個問題第三次 → 寫進踩雷清單 E 區。
+
+## 6. 發佈（YouTube 經 Metricool）
+
+- Metricool 品牌 blogId `8508661`，目前只綁了 YouTube（FB 要「專頁」、IG 要專業帳號才綁得上）
+- 雲端 session **傳不了大檔到 Google Drive**（每次呼叫上限約 3 MB）。所以：請用戶把定版 mp4 放進 Drive「Jess」資料夾（Windows 剪的就直接存進 Google Drive 同步資料夾）→ 用 `search_files` 找到檔案 → Metricool `createScheduledPost`，media 放 Drive 連結（Metricool 要先綁 Google Drive）
+- YouTube：`youtubeData.type = "short"`、`madeForKids: false`、標題用定版標題；`isAiGeneratedContent` 依頻道規則（程式畫的動畫不算逼真 AI 畫面 → false）
+- **發佈前一定先給用戶看**：平台、標題、說明、時間、公開/私人 → 用戶說「發」才呼叫
