@@ -62,6 +62,7 @@ function sub(t) {
     g.save(); g.translate(540, y); g.scale(.85 + .15 * k, .85 + .15 * k); g.globalAlpha = cl(k);
     const parts = zh.split('*'); g.font = `900 66px ${F}`;
     const ws = parts.map(p => g.measureText(p).width), tot = ws.reduce((m, n) => m + n, 0);
+    const fit = Math.min(1, 960 / tot); g.scale(fit, fit);  // 太長的字幕自動縮小
     let x = -tot / 2;
     if (hb) { // 老公標籤
       g.font = `900 34px ${F}`; const lw = g.measureText('👤 老公').width + 30;
