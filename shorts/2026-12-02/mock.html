@@ -72,15 +72,15 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--b
 
 <!-- 2  2–7s 片頭 -->
 <div class="shot" id="s2">
-  <div class="img full" style="inset:0;background-image:url(assets/introA_v_4.4.jpg)"></div>
+  <div class="img full" style="inset:0;background-image:url(assets/old_v_4.4.jpg)"></div>
 </div>
 
 <!-- 3  7–12s 頻道名 -->
 <div class="shot" id="s3">
   <div class="face full"><span class="lbl">她的臉（實拍）</span></div>
   <div class="series">AI 一分鐘開箱</div>
-  <div class="bigbg">我不懂AI？</div>
-  <div class="sub"><div class="zh">頻道叫「Jess學AI」，<br>因為我<span class="ph">真的完全不懂 AI</span>！</div><div class="en">It's called "Jess Learns AI" because I really know nothing about AI.</div></div>
+  <div class="bigbg">問我？</div>
+  <div class="sub"><div class="zh">頻道叫「AI問我就對了」……<br>可是我<span class="ph">完全不懂 AI</span> 欸！</div><div class="en">"Ask Me About AI"? But I know nothing about AI!</div></div>
 </div>
 
 <!-- 4  12–22s 步驟① BUBBLE -->
@@ -106,31 +106,39 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--b
   <div class="sub"><div class="zh"><span class="who">👤 老公</span>我說<span class="ph">【要它改什麼】</span>，<br>它就改。</div><div class="en">Step 2: Check the storyboard, ask for changes.</div></div>
 </div>
 
-<!-- 6  30–38s 步驟③ A/B -->
+<!-- 6  30–38s 步驟③ 音效程式 -->
 <div class="shot" id="s6">
-  <div class="img" style="left:0;top:0;width:540px;height:960px;background-image:url(assets/introA_v_4.4.jpg)"></div>
-  <div class="img" style="left:540px;top:0;width:540px;height:960px;background-image:url(assets/introB_v_4.4.jpg)"></div>
-  <div class="tag" style="left:30px;top:860px;background:var(--o);color:var(--bg)">A 版</div>
-  <div class="tag" style="left:570px;top:860px;background:var(--t);color:var(--bg)">B 版</div>
-  <svg class="arrow" style="left:330px;top:700px" width="200" height="150" viewBox="0 0 200 150"><path d="M190 20 C120 30 60 70 30 125" stroke="#2EC4B6" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M8 100 L30 135 L62 108" stroke="#2EC4B6" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <div class="face bot"><span class="lbl">她（實拍）</span></div>
+  <div class="rec" style="left:40px;right:40px;top:110px;height:820px;padding:110px 50px;font-family:'JetBrains Mono',monospace;font-size:30px;line-height:1.6;color:#9aa7b2">
+    <span class="lbl" style="font-family:inherit">B3 錄屏：intro/sfx.py 快速滾動</span>
+    <div><span style="color:#2EC4B6"># 3. 紙箱彈出「咚」</span></div>
+    <div>out += 0.35 * sin(2π·170·t) * env(2.1)</div><br>
+    <div><span style="color:#2EC4B6"># 4. 爆開：重低音 + 衝擊</span></div>
+    <div>out += 0.6 * sin(...) * env(2.95)</div><br>
+    <div><span style="color:#2EC4B6"># 5b.「新手」貼紙「啪」</span></div>
+    <div>out += 0.22 * noise * env(3.58)</div>
+  </div>
+  <div class="face bot"><span class="lbl">她一臉「蛤？」（實拍）</span></div>
   <div class="step" style="top:1000px"><div class="n">3</div><div class="tx">音效也是程式算的</div></div>
-  <div class="sub"><div class="zh"><span class="ph">【A 還是 B】</span>比較好看！</div><div class="en">Step 3: Even the sound is code.</div></div>
+  <div class="sub"><div class="zh"><span class="who">👤 老公</span>也是程式算出來的。</div><div class="en">Step 3: Even the sound is code.</div></div>
 </div>
 
-<!-- 7  38–48s 她試做 -->
+<!-- 7  38–48s 改名 -->
 <div class="shot" id="s7">
-  <div class="img top" style="background-image:url(assets/pink_v_4.4.jpg)"></div>
-  <div class="tag" style="left:40px;top:120px;background:#FF6FB5;color:var(--bg)">示意：粉紅版（實際結果拍了才知道）</div>
-  <div class="face bot"><span class="lbl">她的反應（實拍）</span></div>
-  <div class="sub"><div class="zh">「把青色改成<span style="color:#FF6FB5">粉紅色</span>。」</div><div class="en">My turn: "Change the teal to pink."</div></div>
+  <div class="img" style="left:0;top:0;width:540px;height:960px;background-image:url(assets/old_v_4.4.jpg);filter:grayscale(.6) brightness(.7)"></div>
+  <div class="img" style="left:540px;top:0;width:540px;height:960px;background-image:url(assets/new_v_4.4.jpg)"></div>
+  <div style="position:absolute;left:60px;top:470px;width:420px;height:12px;background:var(--o);transform:rotate(-8deg);z-index:12;box-shadow:0 0 20px #FF7A1A"></div>
+  <div class="tag" style="left:30px;top:120px;background:#5c6a77;color:var(--w)">改名前</div>
+  <div class="tag" style="left:570px;top:120px;background:var(--o);color:var(--bg)">改名後 ✨</div>
+  <svg class="arrow" style="left:440px;top:560px" width="200" height="120" viewBox="0 0 200 120"><path d="M10 60 L170 60" stroke="#2EC4B6" stroke-width="14" stroke-linecap="round"/><path d="M130 20 L180 60 L130 100" stroke="#2EC4B6" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="face bot"><span class="lbl">她第一次看到新片頭（實拍）</span></div>
+  <div class="sub"><div class="zh">那名字改掉！<br>叫「<span class="ph">Jess學AI</span>」！</div><div class="en">Rename it "Jess Learns AI"!</div></div>
 </div>
 
 <!-- 8  48–55s 結論 -->
 <div class="shot" id="s8">
   <div class="face full"><span class="lbl">她的臉（實拍）</span></div>
   <div class="stamp">值得用 ✅</div>
-  <div class="sub"><div class="zh">完全不懂 AI 的我，<br><span class="ph">打一句話</span>就改好了！</div><div class="en">Zero AI skills, one sentence. Worth it.</div></div>
+  <div class="sub"><div class="zh">完全不懂 AI 的我，<br>現在有<span class="ph">自己的頻道</span>了！</div><div class="en">Zero AI skills, now I have my own channel.</div></div>
 </div>
 
 <!-- 9  55–60s 鋪梗 -->
