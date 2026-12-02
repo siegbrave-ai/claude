@@ -1,0 +1,150 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- 2026-12-02 Short 畫面示意（1080×1920）。?shot=1..9。灰色人形＝之後換成實拍。
+     步驟卡、印章、字幕標籤、箭頭這些元件之後剪片時沿用。 -->
+<style>
+:root{--bg:#0E1116;--panel:#16202A;--o:#FF7A1A;--t:#2EC4B6;--w:#F5F5F5}
+*{box-sizing:border-box}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:var(--bg);
+  font-family:"Microsoft JhengHei","WenQuanYi Zen Hei","Noto Sans TC",sans-serif;color:var(--w)}
+.shot{position:absolute;inset:0;display:none}
+.shot.on{display:block}
+/* 實拍佔位：她的臉 */
+.face{position:absolute;background:radial-gradient(ellipse at 30% 25%,#3a2a1c 0%,#1b2530 55%,#121920 100%);overflow:hidden}
+.face::before{content:"";position:absolute;left:50%;top:22%;width:30%;aspect-ratio:1;border-radius:50%;
+  transform:translateX(-50%);background:#4a5560}
+.face::after{content:"";position:absolute;left:50%;top:52%;width:62%;height:60%;border-radius:45% 45% 0 0;
+  transform:translateX(-50%);background:#4a5560}
+.face .lbl{position:absolute;left:50%;top:6%;transform:translateX(-50%);z-index:2;font-size:30px;color:#c9d3dc;
+  background:#0E1116cc;padding:6px 18px;border-radius:30px;border:2px dashed #5c6a77;white-space:nowrap}
+.full{inset:0}
+.top{left:0;right:0;top:0;height:960px}
+.bot{left:0;right:0;top:960px;height:960px}
+/* 固定位置 */
+.chan{position:absolute;left:40px;top:48px;font-size:34px;font-weight:900;z-index:20;text-shadow:0 2px 8px #000}
+.chan b{color:var(--o)}
+.logo{position:absolute;right:40px;bottom:40px;width:86px;height:70px;z-index:20}
+/* 字幕 */
+.sub{position:absolute;left:60px;right:60px;bottom:180px;text-align:center;z-index:15}
+.sub .zh{font-size:58px;font-weight:900;line-height:1.3;
+  text-shadow:-4px -4px 0 var(--bg),4px -4px 0 var(--bg),-4px 4px 0 var(--bg),4px 4px 0 var(--bg),0 6px 16px #000}
+.sub .en{font-size:38px;color:var(--o);font-weight:700;margin-top:8px;text-shadow:0 0 6px var(--bg),0 3px 8px #000}
+.sub .who{display:inline-block;font-size:34px;background:var(--t);color:var(--bg);padding:2px 14px;border-radius:8px;margin-right:8px;vertical-align:middle}
+.ph{color:var(--o)}
+/* 步驟卡 */
+.step{position:absolute;left:48px;top:140px;z-index:18;display:flex;align-items:center;gap:20px;
+  background:#16202Aee;border:3px solid var(--t);border-radius:24px;padding:18px 30px 18px 18px;box-shadow:0 10px 30px #000a}
+.step .n{width:84px;height:84px;border-radius:50%;background:var(--o);color:var(--bg);font-size:54px;font-weight:900;
+  display:flex;align-items:center;justify-content:center}
+.step .tx{font-size:46px;font-weight:900}
+/* 大字背景 */
+.bigbg{position:absolute;left:0;right:0;top:250px;text-align:center;font-size:150px;font-weight:900;color:var(--o);opacity:.9;
+  letter-spacing:4px;text-shadow:0 0 40px #FF7A1A66}
+.series{position:absolute;left:50%;top:120px;transform:translateX(-50%);font-size:40px;font-weight:900;color:var(--bg);
+  background:var(--t);padding:10px 32px;border-radius:40px;z-index:18;white-space:nowrap}
+/* 錄屏佔位 */
+.rec{position:absolute;background:#1b232c;border:3px solid #2a3a48;border-radius:28px;overflow:hidden}
+.rec .lbl{position:absolute;left:24px;top:20px;font-size:28px;color:#9aa7b2}
+.line{height:26px;border-radius:13px;background:#2a3542;margin:0 0 22px}
+.hl{background:#FF7A1A55;outline:4px solid var(--o)}
+.bubble{position:absolute;width:420px;height:420px;border-radius:50%;border:8px solid var(--t);z-index:16;box-shadow:0 10px 40px #000}
+.img{position:absolute;background-size:cover;background-position:center}
+.tag{position:absolute;font-size:32px;font-weight:900;padding:6px 18px;border-radius:12px;z-index:12}
+.stamp{position:absolute;left:50%;top:560px;transform:translateX(-50%) rotate(-10deg);z-index:18;
+  border:12px solid var(--o);color:var(--o);border-radius:28px;padding:20px 50px;font-size:120px;font-weight:900;
+  background:#0E1116aa;box-shadow:0 0 50px #FF7A1A66;white-space:nowrap}
+.cta{position:absolute;left:60px;right:60px;top:300px;z-index:18;text-align:center}
+.cta .q{font-size:64px;font-weight:900;background:#16202Aee;border:3px solid var(--o);border-radius:24px;padding:24px}
+.cta .q b{color:var(--o)}
+.cta .f{margin-top:30px;display:inline-block;font-size:48px;font-weight:900;background:var(--o);color:var(--bg);padding:14px 40px;border-radius:50px}
+.arrow{position:absolute;z-index:14}
+</style></head><body>
+
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="box" viewBox="0 0 86 70"><path d="M10 26 L2 8 M76 26 L84 8" stroke="#FF7A1A" stroke-width="5" stroke-linecap="round"/>
+<rect x="10" y="26" width="66" height="40" rx="6" fill="#16202A" stroke="#2EC4B6" stroke-width="4"/></symbol></defs></svg>
+
+<!-- 1  0–2s 開場 -->
+<div class="shot" id="s1">
+  <div class="face full"><span class="lbl">她的臉（實拍）</span></div>
+  <div class="sub"><div class="zh">我老公說，這個片頭是 <span class="ph">AI</span> 做的。</div><div class="en">My husband says AI made this intro.</div></div>
+</div>
+
+<!-- 2  2–7s 片頭 -->
+<div class="shot" id="s2">
+  <div class="img full" style="inset:0;background-image:url(assets/introA_v_4.4.jpg)"></div>
+</div>
+
+<!-- 3  7–12s 頻道名 -->
+<div class="shot" id="s3">
+  <div class="face full"><span class="lbl">她的臉（實拍）</span></div>
+  <div class="series">AI 一分鐘開箱</div>
+  <div class="bigbg">我不懂AI？</div>
+  <div class="sub"><div class="zh">頻道叫「AI問我就對了」……<br>可是我<span class="ph">完全不懂 AI</span> 欸。</div><div class="en">Our channel is "Ask Me About AI"… but I know nothing about AI.</div></div>
+</div>
+
+<!-- 4  12–22s 步驟① BUBBLE -->
+<div class="shot" id="s4">
+  <div class="rec" style="left:40px;right:40px;top:110px;bottom:120px;padding:120px 50px">
+    <span class="lbl">B1 錄屏：昨天的 Claude 對話（email／帳號打碼）</span>
+    <div class="line" style="width:55%"></div><div class="line" style="width:80%"></div>
+    <div class="line hl" style="width:92%;height:70px"></div>
+    <div class="line" style="width:70%"></div><div class="line" style="width:85%"></div><div class="line" style="width:60%"></div>
+    <div class="line" style="width:75%"></div><div class="line" style="width:50%"></div>
+  </div>
+  <div class="step"><div class="n">1</div><div class="tx">跟 AI 講你要什麼</div></div>
+  <div class="face bubble" style="right:60px;top:1050px"><span class="lbl" style="font-size:24px">她（小圓窗）</span></div>
+  <div class="sub"><div class="zh"><span class="who">👤 老公</span>我只打了一句：<br><span class="ph">【你當時說的那句話】</span></div><div class="en">Step 1: Tell AI what you want.</div></div>
+</div>
+
+<!-- 5  22–30s 步驟② SPLIT -->
+<div class="shot" id="s5">
+  <div class="img top" style="background-image:url(../../intro/frame_3.10.png);background-color:#000;background-size:contain;background-repeat:no-repeat"></div>
+  <div class="tag" style="left:40px;top:770px;background:var(--t);color:var(--bg)">分鏡 鏡4：紙箱爆開</div>
+  <div class="face bot"><span class="lbl">她湊近看（實拍）</span></div>
+  <div class="step" style="top:140px"><div class="n">2</div><div class="tx">先看分鏡，再叫它改</div></div>
+  <div class="sub"><div class="zh"><span class="who">👤 老公</span>我說<span class="ph">【要它改什麼】</span>，<br>它就改。</div><div class="en">Step 2: Check the storyboard, ask for changes.</div></div>
+</div>
+
+<!-- 6  30–38s 步驟③ A/B -->
+<div class="shot" id="s6">
+  <div class="img" style="left:0;top:0;width:540px;height:960px;background-image:url(assets/introA_v_4.4.jpg)"></div>
+  <div class="img" style="left:540px;top:0;width:540px;height:960px;background-image:url(assets/introB_v_4.4.jpg)"></div>
+  <div class="tag" style="left:30px;top:860px;background:var(--o);color:var(--bg)">A 版</div>
+  <div class="tag" style="left:570px;top:860px;background:var(--t);color:var(--bg)">B 版</div>
+  <svg class="arrow" style="left:330px;top:700px" width="200" height="150" viewBox="0 0 200 150"><path d="M190 20 C120 30 60 70 30 125" stroke="#2EC4B6" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M8 100 L30 135 L62 108" stroke="#2EC4B6" stroke-width="12" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="face bot"><span class="lbl">她（實拍）</span></div>
+  <div class="step" style="top:1000px"><div class="n">3</div><div class="tx">音效也是程式算的</div></div>
+  <div class="sub"><div class="zh"><span class="ph">【A 還是 B】</span>比較好看！</div><div class="en">Step 3: Even the sound is code.</div></div>
+</div>
+
+<!-- 7  38–48s 她試做 -->
+<div class="shot" id="s7">
+  <div class="img top" style="background-image:url(assets/pink_v_4.4.jpg)"></div>
+  <div class="tag" style="left:40px;top:120px;background:#FF6FB5;color:var(--bg)">示意：粉紅版（實際結果拍了才知道）</div>
+  <div class="face bot"><span class="lbl">她的反應（實拍）</span></div>
+  <div class="sub"><div class="zh">「把青色改成<span style="color:#FF6FB5">粉紅色</span>。」</div><div class="en">My turn: "Change the teal to pink."</div></div>
+</div>
+
+<!-- 8  48–55s 結論 -->
+<div class="shot" id="s8">
+  <div class="face full"><span class="lbl">她的臉（實拍）</span></div>
+  <div class="stamp">值得用 ✅</div>
+  <div class="sub"><div class="zh">完全不懂 AI 的我，<br><span class="ph">打一句話</span>就改好了！</div><div class="en">Zero AI skills, one sentence. Worth it.</div></div>
+</div>
+
+<!-- 9  55–60s 鋪梗 -->
+<div class="shot" id="s9">
+  <div class="face full"><span class="lbl">她斜眼看鏡頭外（實拍）</span></div>
+  <div class="cta"><div class="q">他到底花了<b>多少錢</b><br>訂閱 AI？</div><div class="f">下一支逼他講！</div></div>
+  <div class="sub"><div class="zh">追蹤 <span class="ph">@AI問我就對了</span>！</div><div class="en">How much did he spend on AI? Next video.</div></div>
+</div>
+
+<div class="chan" id="chan"><b>AI</b>問我就對了</div>
+<svg class="logo" id="logo"><use href="#box"/></svg>
+<script>
+const n = +(new URLSearchParams(location.search).get('shot') || 1);
+document.getElementById('s' + n).classList.add('on');
+if (n === 2) { chan.style.display = 'none'; logo.style.display = 'none'; }
+</script>
+</body></html>
