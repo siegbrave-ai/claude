@@ -30,8 +30,8 @@
 | 0–2s | [FACE] | **Jess**：「我老公說，這個片頭是 AI 做的。」<br>*My husband says AI made this intro.* | 半信半疑，手指往上指 |
 | 2–7s | [舊片頭] | （不講話，片頭自己播）<br>*—* | **舊版** `intro_A_vertical.mp4` 整段（AI問我就對了） |
 | 7–12s | [FACE] | **Jess**：「蛤？頻道叫『AI問我就對了』……可是我完全不懂 AI 欸！」<br>*"Ask Me About AI"? But I know nothing about AI!* | 先驚訝，再心虛笑；背後大字「問我？」；系列名卡「AI 一分鐘開箱」 |
-| 12–22s | ①卡 → [BUBBLE] | **Jess**：「那你怎麼做的？」<br>**OS**：「第一步，跟 AI 講你要什麼。我只打了一句：【你當時跟 AI 說的那句話】」<br>**Jess**：「就這樣？」<br>*Step 1: Tell AI what you want.* | Jess 圓形臉壓在錄屏上：滑 12/1 的 Claude 對話，停在第一句要求；橘色螢光筆劃那句 |
-| 22–30s | ②卡 → [SPLIT] | **Jess**：「然後呢？」<br>**OS**：「它先畫分鏡給我看，我說【你當時要它改什麼】，它就改。」<br>*Step 2: Check the storyboard, ask for changes.* | 上：`intro/storyboard.png` 往下滑；下：Jess 湊近看 |
+| 12–22s | ①卡 → [BUBBLE] | **Jess**：「那你怎麼做的？」<br>**OS**：「第一步，跟 AI 講你要什麼。我只問了一句：「片頭動畫是不是都交給你做？」」<br>**Jess**：「就這樣？」<br>*Step 1: Tell AI what you want.* | Jess 圓形臉壓在錄屏上：滑 12/1 的 Claude 對話，停在第一句要求；橘色螢光筆劃那句 |
+| 22–30s | ②卡 → [SPLIT] | **Jess**：「然後呢？」<br>**OS**：「它先畫分鏡給我看，我說「能不能再突出一點？」，它就改。」<br>*Step 2: Check the storyboard, ask for changes.* | 上：`intro/storyboard.png` 往下滑；下：Jess 湊近看 |
 | 30–38s | ③卡 → [SPLIT] | **Jess**：「那音效去哪裡找的？」<br>**OS**：「也是程式算出來的。」<br>*Step 3: Even the sound is code.* | 上：`intro/sfx.py` 快速滾動；下：Jess 一臉「蛤？」 |
 | 38–48s | [SPLIT] 改名 | **Jess**：「那名字改掉！叫『Jess學AI』！」<br>**OS**：「我跟 AI 說了，它還建議幫你貼個『新手』。」<br>→ 新片頭彈出：【Jess 的真實反應】<br>*Rename it "Jess Learns AI"!* | 上：12/2 的 Claude 對話錄屏（改名那段）→ 舊名劃掉 → **新片頭**「Jess學AI + 新手貼紙」播 2 秒；下：Jess 的反應 |
 | 48–55s | [FACE] | **Jess**：「完全不懂 AI 的我，現在有自己的頻道了！值得用！下次換我自己打。」<br>*Zero AI skills, now I have my own channel. Next time I'll type it myself.* | 橘色印章「值得用 ✅」落下 |
@@ -106,3 +106,6 @@
 | 7 | 沒買素材 | 無外部素材檔 | ⚠️ 老公確認 |
 | 8 | AI 需要訂閱 | `docs/editing-workflow.md`：Claude Code 需 Claude Pro 以上 | ✅（不報價格） |
 | 9 | Jess 完全不懂 AI | 你告訴我的 | ✅ 照實 |
+| 10 | 第一句是「片頭動畫是不是都交給你做？」 | 12/1 對話 16:03 UTC（語音輸入） | ✅ |
+| 11 | 改的要求是「能不能再突出一點？」 | 12/1 對話 16:05 UTC；之後說「兩個都做來看一下」→ 選 A | ✅ |
+| 12 | 從第一句到完成（直式 + 音效）約 25 分鐘 | 16:03 第一句 → 16:28 最後一個 commit | ✅（可選用，片中沒寫） |
