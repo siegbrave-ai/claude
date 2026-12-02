@@ -18,12 +18,12 @@ SEG = [
     (1, f'{RAW}/VID143300.mp4', 1.28, 4.83, CROP, None),
     (2, f'{ROOT}/intro/intro_A_vertical.mp4', 0, 5.0, FULL, None),
     (3, f'{RAW}/VID143400.mp4', 0.38, 5.76, CROP, None),
-    (4, f'{HERE}/assets/chat_a.mp4', 0, 3.9, CARD, f'{HERE}/audio/鏡4_老公.wav'),
-    (5, f'{HERE}/assets/chat_b.mp4', 0, 1.8, CARD, 'silence'),
+    (4, f'{HERE}/assets/chat_a.mp4', 0, 3.9, FULL, f'{HERE}/audio/鏡4_老公.wav'),
+    (5, f'{HERE}/assets/chat_b.mp4', 0, 1.8, FULL, 'silence'),
     (5, f'{RAW}/VID143602.mp4', 1.08, 5.65, CROP, None),
     (6, f'{HERE}/assets/code_sfx.mp4', 0, 3.26, FULL, ('raw', 'VID143629.mp4', 0.34)),  # 她低頭半閉眼 → 畫面換成音效程式碼，保留她的聲音
     (7, f'{RAW}/VID143812.mp4', 0.40, 5.55, CROP, None),
-    (7, f'{HERE}/assets/chat_c.mp4', 0, 4.2, CARD, 'silence'),
+    (7, f'{HERE}/assets/chat_c.mp4', 0, 4.2, FULL, 'silence'),
     (7, f'{ROOT}/intro/intro_jess_vertical.mp4', 0, 5.0, FULL, None),
     (7, f'{RAW}/VID150552.mp4', 7.40, 10.80, CROP.replace(':113:20', ':170:330'), 'silence'),  # 她坐得偏右偏低；聲音消掉，只留反應
     (8, f'{RAW}/VID143847.mp4', 0.70, 4.18, CROP, None),

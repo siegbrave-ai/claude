@@ -1,0 +1,182 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<!-- 2026-12-02 Short 動畫疊加層（透明 1080x1920）。window.render(t)，t = 成片秒數。?layer=bg 畫背景板（深色棚 + 人後面的大字）。 -->
+<style>
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:transparent;
+  font-family:"Microsoft JhengHei","WenQuanYi Zen Hei","Noto Sans TC",sans-serif;color:#F5F5F5}
+#c{position:absolute;inset:0}
+</style></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+{
+const g = document.getElementById('c').getContext('2d');
+const BG = '#0E1116', P = '#16202A', O = '#FF7A1A', T = '#2EC4B6', W = '#F5F5F5';
+const F = '"Microsoft JhengHei","WenQuanYi Zen Hei","Noto Sans TC",sans-serif';
+const LAYER = new URLSearchParams(location.search).get('layer') || 'fg';
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const pr = (t, a, b) => cl((t - a) / (b - a));
+const eo = x => 1 - Math.pow(1 - x, 3);
+const bk = x => { const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const END = 53.49, TOTAL = 56.2;
+const INTRO = [[3.55, 8.55], [36.81, 41.81]];
+const inIntro = t => INTRO.some(([a, b]) => t >= a && t < b);
+// 字幕：[開始, 結束, 中文（*關鍵字*）, 英文, 老公?]
+const SUB = [
+  [0.10, 3.50, '我老公說，這個片頭是 *AI* 做的。', 'My husband says AI made this intro.'],
+  [8.70, 11.40, '頻道叫「*AI問我就對了*」……', 'Our channel is "Ask Me About AI"…'],
+  [11.40, 13.90, '可是我*完全不懂 AI* 耶！', '…but I know nothing about AI!'],
+  [14.00, 17.70, '片頭動畫是不是*都交給你做*？', 'Can you make the whole intro?', 1],
+  [19.78, 24.10, '*再突出一點*，它就改。', 'Ask for "bolder" — it changes it.'],
+  [24.35, 27.30, '這個也是*程式算出來*的。', 'Even the sound is made by code.'],
+  [27.60, 32.50, '那把名字改掉，叫「*Jess學AI*」吧！', 'Then rename it "Jess Learns AI"!'],
+  [45.30, 47.00, '現在我有*自己的頻道*了，', 'Now I have my own channel,'],
+  [47.00, 48.65, '下次我可以*自己做*了！', 'next time I\'ll make it myself!'],
+  [48.85, 50.90, '那到底花了*多少錢*？', 'So how much did it cost?'],
+  [50.90, 53.45, '下次我一定要*逼他講*！', 'Next time I\'ll make him tell!'],
+];
+const STEP = [[13.93, 17.83, '1', '跟 AI 講你要什麼'], [17.83, 24.20, '2', '看分鏡，叫它改'], [24.20, 27.46, '3', '音效也是程式算的']];
+
+function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function txt(s, x, y, size, col, wt = 900, al = 'left') { g.font = `${wt} ${size}px ${F}`; g.textAlign = al; g.fillStyle = col; g.fillText(s, x, y); }
+
+function plate(t) {
+  const gr = g.createRadialGradient(540, 620, 60, 540, 700, 1250);
+  gr.addColorStop(0, '#46301f'); gr.addColorStop(.55, '#1a1714'); gr.addColorStop(1, BG);
+  g.fillStyle = gr; g.fillRect(0, 0, 1080, 1920);
+  // 細格線，像攝影棚牆
+  g.strokeStyle = 'rgba(46,196,182,.05)'; g.lineWidth = 1;
+  for (let x = 0; x <= 1080; x += 90) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 1920); g.stroke(); }
+  // 人後面的大字
+  const big = [[8.55, 13.93, '問我？', O], [45.21, 48.69, 'Jess學AI', T]];
+  for (const [a, b, s, c] of big) {
+    const k = eo(pr(t, a, a + .5)) * (1 - pr(t, b - .3, b));
+    if (k <= 0) continue;
+    g.save(); g.globalAlpha = .85 * k; g.translate(540, 470); g.scale(.8 + .2 * k, .8 + .2 * k);
+    g.shadowColor = c; g.shadowBlur = 60; txt(s, 0, 0, s.length > 4 ? 190 : 260, c, 900, 'center'); g.restore();
+  }
+}
+
+function sub(t) {
+  for (const [a, b, zh, en, hb] of SUB) {
+    if (t < a || t >= b) continue;
+    const k = bk(pr(t, a, a + .25)), y = 1560;
+    g.save(); g.translate(540, y); g.scale(.85 + .15 * k, .85 + .15 * k); g.globalAlpha = cl(k);
+    const parts = zh.split('*'); g.font = `900 66px ${F}`;
+    const ws = parts.map(p => g.measureText(p).width), tot = ws.reduce((m, n) => m + n, 0);
+    let x = -tot / 2;
+    if (hb) { // 老公標籤
+      g.font = `900 34px ${F}`; const lw = g.measureText('👤 老公').width + 30;
+      g.fillStyle = T; rr(-lw / 2, -130, lw, 54, 12); g.fill(); txt('👤 老公', 0, -91, 34, BG, 900, 'center');
+    }
+    g.lineJoin = 'round';
+    parts.forEach((p, i) => {
+      g.font = `900 66px ${F}`; g.textAlign = 'left';
+      g.lineWidth = 14; g.strokeStyle = BG; g.strokeText(p, x, 0);
+      g.fillStyle = i % 2 ? O : W; g.fillText(p, x, 0); x += ws[i];
+    });
+    g.font = `700 38px ${F}`; g.textAlign = 'center'; g.lineWidth = 8; g.strokeStyle = BG; g.strokeText(en, 0, 62);
+    g.fillStyle = O; g.fillText(en, 0, 62);
+    g.restore();
+  }
+}
+
+function steps(t) {
+  for (const [a, b, n, s] of STEP) {
+    if (t < a || t >= b) continue;
+    const k = eo(pr(t, a, a + .35)), out = pr(t, b - .25, b), x = -620 * (1 - k) - 620 * out;
+    g.save(); g.translate(x, 0);
+    g.font = `900 50px ${F}`; const w = g.measureText(s).width + 150;
+    g.fillStyle = 'rgba(22,32,42,.94)'; rr(48, 1210, w, 104, 26); g.fill();
+    g.strokeStyle = T; g.lineWidth = 4; g.stroke();
+    g.fillStyle = O; g.beginPath(); g.arc(104, 1262, 38, 0, 7); g.fill();
+    txt(n, 104, 1281, 54, BG, 900, 'center'); txt(s, 160, 1280, 50, W);
+    g.restore();
+  }
+  // 鏡 4：我只問了一句
+  const k = eo(pr(t, 14.2, 14.6)) * (1 - pr(t, 17.6, 17.83));
+  if (k > 0) { g.globalAlpha = k; txt('我只問了一句：', 540, 400, 64, O, 900, 'center'); g.globalAlpha = 1; }
+}
+
+function brand(t) {
+  if (inIntro(t) || t >= END) return;
+  g.font = `900 38px ${F}`; g.textAlign = 'left'; g.lineWidth = 8; g.strokeStyle = 'rgba(14,17,22,.8)';
+  g.strokeText('Jess學', 44, 90); g.fillStyle = W; g.fillText('Jess學', 44, 90);
+  const w = g.measureText('Jess學').width; g.strokeText('AI', 44 + w, 90); g.fillStyle = O; g.fillText('AI', 44 + w, 90);
+  // 右下紙箱 logo
+  g.save(); g.translate(960, 1800); g.lineWidth = 6; g.strokeStyle = O; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(0, 20); g.lineTo(-12, -6); g.moveTo(72, 20); g.lineTo(84, -6); g.stroke();
+  g.fillStyle = P; g.strokeStyle = T; g.lineWidth = 5; rr(0, 20, 72, 46, 8); g.fill(); g.stroke(); g.restore();
+}
+
+function moments(t) {
+  // 鏡 7：轉場閃光 + 衝擊波
+  const f = pr(t, 36.6, 36.81) - pr(t, 36.81, 37.2);
+  if (f > 0) { g.fillStyle = `rgba(255,200,150,${.9 * f})`; g.fillRect(0, 0, 1080, 1920); }
+  const r = pr(t, 36.81, 37.5);
+  if (r > 0 && r < 1) { g.strokeStyle = `rgba(255,122,26,${1 - r})`; g.lineWidth = 30 * (1 - r); g.beginPath(); g.arc(540, 960, 100 + 1100 * eo(r), 0, 7); g.stroke(); }
+  // 反應鏡頭標籤
+  const q = eo(pr(t, 41.9, 42.3)) * (1 - pr(t, 45, 45.21));
+  if (q > 0) {
+    g.globalAlpha = q; g.font = `900 44px ${F}`; const s = 'Jess 第一次看到新片頭', w = g.measureText(s).width + 60;
+    g.fillStyle = O; rr(540 - w / 2, 190, w, 80, 40); g.fill(); txt(s, 540, 245, 44, BG, 900, 'center'); g.globalAlpha = 1;
+    for (let i = 0; i < 14; i++) { // 小火花
+      const a = i * 2.4, d = 220 + 160 * pr(t, 41.9, 43), al = 1 - pr(t, 42.4, 43.6);
+      if (al <= 0) break; g.fillStyle = `rgba(255,${150 + i * 6},60,${al})`;
+      g.beginPath(); g.arc(540 + Math.cos(a) * d, 760 + Math.sin(a) * d * .7, 7, 0, 7); g.fill();
+    }
+  }
+  // 鏡 8：印章
+  const s = pr(t, 47.0, 47.25), so = pr(t, 48.45, 48.69);
+  if (s > 0 && so < 1) {
+    g.save(); g.globalAlpha = 1 - so; g.translate(540, 700); g.rotate(-.17); const sc = 2.2 - 1.2 * eo(s); g.scale(sc, sc);
+    g.font = `900 120px ${F}`; const w = g.measureText('值得用 ✅').width + 90;
+    g.fillStyle = 'rgba(14,17,22,.55)'; rr(-w / 2, -95, w, 190, 30); g.fill();
+    g.strokeStyle = O; g.lineWidth = 14; g.shadowColor = O; g.shadowBlur = 40; g.stroke(); g.shadowBlur = 0;
+    txt('值得用 ✅', 0, 42, 120, O, 900, 'center'); g.restore();
+  }
+  // 鏡 9：問題卡
+  const a = eo(pr(t, 48.85, 49.25)), b = bk(pr(t, 50.9, 51.2));
+  if (t >= 48.85 && t < END) {
+    g.save(); g.translate(0, -300 * (1 - a)); g.globalAlpha = a;
+    g.fillStyle = 'rgba(22,32,42,.95)'; rr(90, 230, 900, 230, 30); g.fill(); g.strokeStyle = O; g.lineWidth = 4; g.stroke();
+    txt('他到底花了', 540, 330, 74, W, 900, 'center');
+    g.font = `900 74px ${F}`; { const a1 = g.measureText('多少錢').width, a2 = g.measureText('訂閱 AI？').width, x0 = 540 - (a1 + a2) / 2; txt('多少錢', x0, 425, 74, O); txt('訂閱 AI？', x0 + a1, 425, 74, W); }
+    g.restore();
+    if (t >= 50.9) {
+      g.save(); g.translate(540, 560); g.scale(b, b); g.font = `900 58px ${F}`; const w = g.measureText('下一支逼他講！').width + 80;
+      g.fillStyle = O; rr(-w / 2, -50, w, 100, 50); g.fill(); txt('下一支逼他講！', 0, 20, 58, BG, 900, 'center'); g.restore();
+    }
+  }
+}
+
+function endcard(t) {
+  if (t < END) return;
+  const k = eo(pr(t, END, END + .5));
+  g.fillStyle = `rgba(14,17,22,${.92 * k})`; g.fillRect(0, 0, 1080, 1920);
+  g.save(); g.globalAlpha = k; g.translate(540, 820);
+  const s = bk(pr(t, END + .1, END + .5)); g.scale(s, s);
+  g.font = `900 170px ${F}`; const w1 = g.measureText('Jess學').width, w2 = g.measureText('AI').width, x0 = -(w1 + w2) / 2;
+  g.textAlign = 'left'; g.shadowColor = 'rgba(46,196,182,.8)'; g.shadowBlur = 40; g.fillStyle = W; g.fillText('Jess學', x0, 0);
+  g.shadowColor = O; g.fillStyle = O; g.fillText('AI', x0 + w1, 0); g.shadowBlur = 0;
+  // 新手貼紙
+  const st = bk(pr(t, END + .55, END + .8));
+  if (st > 0) { g.save(); g.translate(x0 + w1 * .55, -150); g.rotate(-.18); g.scale(st, st); g.fillStyle = O; rr(-75, -38, 150, 76, 14); g.fill(); txt('新手', 0, 18, 48, BG, 900, 'center'); g.restore(); }
+  g.fillStyle = T; g.fillRect(x0, 40, (w1 + w2) * eo(pr(t, END + .4, END + 1)), 10);
+  g.restore();
+  const c = eo(pr(t, END + .9, END + 1.3));
+  if (c > 0) {
+    g.globalAlpha = c; g.font = `900 60px ${F}`; const w = g.measureText('追蹤 Jess學AI').width + 100;
+    g.fillStyle = O; rr(540 - w / 2, 1000, w, 116, 58); g.fill(); txt('追蹤 Jess學AI', 540, 1078, 60, BG, 900, 'center');
+    txt('下一支：他到底花了多少錢訂閱 AI？', 540, 1250, 44, W, 700, 'center');
+    txt('Follow for part 2', 540, 1320, 36, O, 700, 'center'); g.globalAlpha = 1;
+  }
+}
+
+window.render = t => {
+  g.clearRect(0, 0, 1080, 1920);
+  if (LAYER === 'bg') { plate(t); return; }
+  brand(t); steps(t); moments(t); sub(t); endcard(t);
+};
+window.TOTAL = TOTAL; window.END = END;
+render(+(new URLSearchParams(location.search).get('t') || 0));
+}
+</script></body></html>
