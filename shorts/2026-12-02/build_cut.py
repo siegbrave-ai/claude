@@ -25,7 +25,7 @@ SEG = [
     (7, f'{RAW}/VID143812.mp4', 0.40, 5.55, CROP, None),
     (7, f'{HERE}/assets/chat_c.mp4', 0, 4.2, CARD, 'silence'),
     (7, f'{ROOT}/intro/intro_jess_vertical.mp4', 0, 5.0, FULL, None),
-    (7, f'{RAW}/VID150552.mp4', 7.40, 10.80, CROP.replace(':113:20', ':170:330'), None),  # 這段她坐得偏右、偏低
+    (7, f'{RAW}/VID150552.mp4', 7.40, 10.80, CROP.replace(':113:20', ':170:330'), 'silence'),  # 她坐得偏右偏低；聲音消掉，只留反應
     (8, f'{RAW}/VID143847.mp4', 0.70, 4.18, CROP, None),
     (9, f'{RAW}/VID143928.mp4', 1.05, 5.85, CROP, None),
 ]
