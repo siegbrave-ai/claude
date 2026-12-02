@@ -40,7 +40,7 @@ description: 剪「Jess學AI」頻道的影片（Short / 長片）。用戶說�
 6. 有老公花絮：`python add_bts.py 混音.mp4 花絮.mp4 完整.mp4`（鏡 3 後插 2 秒「這位就是老公」+ 片尾幕後花絮）
 7. 結尾有雜音就 `-t <秒數>` 切掉 + 0.5 秒淡出
 8. 自己抽幀檢查：字幕被切、擋臉、左上/右下被蓋、去背邊緣、**重要字在 y 300–1600 安全區內**（FB 會裁成 4:5）→ 修好才發
-   片頭固定用 `intro/intro_jess_vertical.mp4`（橫版 `intro_jess.mp4`），不要用舊的 `intro_A*`
+   片頭固定用 `intro/intro_jess_vertical.mp4`（橫版 `intro_jess.mp4`），不要用舊的 `intro_A*`。片尾固定用 `overlay.html` 的 `endcard()`（通用版 `intro/outro_jess_vertical.mp4`），只能改下面兩行鋪梗字。**片頭片尾每支片都一樣，不要重做**
 9. **馬上**發審片小幫手 + 手機版
 
 ## 5. 定版

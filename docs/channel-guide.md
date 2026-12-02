@@ -27,6 +27,8 @@
 | 诚实规则 | 老公做的东西不说成 Jess 做的；Jess 亲手试的才说「我做的」 |
 | 片头（**固定，每支片都用**） | Short / Reels：`intro/intro_jess_vertical.mp4`；长片：`intro/intro_jess.mp4`。5 秒，含程序音效 + Jess 的「來，開箱！」（take5，4.08 秒）。12/2 定版 |
 | 片头来源 | 画面 `intro/intro.html`（`?jess=1` 新手贴纸）；音效 `intro/sfx.py`；混音 `intro/intro_sfx_voice.wav`。她进步后可把「新手」贴纸换掉再渲染 |
+| 片尾（**固定，每支片都用**） | 结尾卡：「Jess學AI」+ 新手贴纸 + 「追蹤 Jess學AI」按钮 + 上行音效。通用版 `intro/outro_jess_vertical.mp4`（2.7 秒，「下一支見！」）；要铺梗下一支时，用 `overlay.html` 的 `endcard()` 只改下面两行字 |
+| 片头片尾一致 | 用户 12/2 要求：每支片的片头、片尾动画都一样，不要每次重做 |
 | 旧片头 | `intro/intro_A*.mp4`（AI問我就對了）只当「改名前」素材，不再当片头 |
 | 隐私 | 只用昵称 Jess，不出现全名 |
 | 长期 | 一年后回看：记录 Jess 从小白开始的成长 |
