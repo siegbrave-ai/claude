@@ -27,13 +27,13 @@
 |---|---|---|---|
 | 0–2s | [FACE] | **她**：「我老公說，這個片頭是 AI 做的。」<br>*My husband says AI made this intro.* | 半信半疑，手指往上指 |
 | 2–7s | [片頭] | （不講話，片頭自己播）<br>*—* | `intro_A_vertical.mp4` 整段 |
-| 7–12s | [FACE] | **她**：「蛤？我們頻道叫『AI問我就對了』……可是我完全不懂 AI 欸。」<br>*Our channel is "Ask Me About AI"… but I know nothing about AI.* | 先驚訝，再心虛笑；系列名卡「AI 一分鐘開箱」 |
+| 7–12s | [FACE] | **她**：「蛤？我們頻道叫『Jess學AI』，因為我真的完全不懂 AI！」<br>*It's called "Jess Learns AI" because I really know nothing about AI.* | 先驚訝，再心虛笑；系列名卡「AI 一分鐘開箱」 |
 | 12–22s | ①卡 → [BUBBLE] | **她**：「那你怎麼做的？」<br>**OS**：「第一步，跟 AI 講你要什麼。我只打了一句：【你當時跟 AI 說的那句話】」<br>**她**：「就這樣？」<br>*Step 1: Tell AI what you want.* | 她的圓形臉壓在錄屏上：滑昨天的 Claude 對話，停在第一句要求；橘色螢光筆劃那句 |
 | 22–30s | ②卡 → [SPLIT] | **她**：「然後呢？」<br>**OS**：「它先畫分鏡給我看，我說【你當時要它改什麼】，它就改。」<br>*Step 2: Check the storyboard, ask for changes.* | 上：`intro/storyboard.png` 往下滑，停在 `frame_3.10.png`（紙箱爆開）；下：她湊近看 |
 | 30–38s | ③卡 → [SPLIT] | **她**：「那音效去哪裡找的？」<br>**OS**：「也是程式算出來的。它還多做一版給我選。」<br>**她**：「【她選 A 還是 B】比較好看！」<br>*Step 3: Even the sound is code.* | 上：`intro/sfx.py` 快速滾動 → A / B 並排各播 1 秒；青色箭頭指她選的那版 |
 | 38–48s | [SPLIT] 試做 | **她**：「我也要試！」（打字）「把青色改成粉紅色。」<br>→ 結果出來：【她的真實反應】<br>*My turn: "Change the teal to pink."* | 上：電腦錄屏，她打字 → 粉紅版片頭播 2 秒；下：她的臉 |
 | 48–55s | [FACE] | **她**：「我一個完全不懂 AI 的人，打一句話就改好了。值得用！」<br>*Zero AI skills, one sentence. Worth it.* | 橘色印章「值得用 ✅」落下<br>⚠️ 如果試做失敗：改講「我打一句話，結果【實際發生什麼】。先別急！」+ 印章「先別急 ⚠️」 |
-| 55–60s | [FACE] | **她**：「不過 AI 要訂閱的……他到底花了多少錢？下一支逼他講！追蹤 @AI問我就對了！」<br>*How much did he spend on AI? Next video.* | 斜眼看鏡頭外的老公；右下開箱 logo |
+| 55–60s | [FACE] | **她**：「不過 AI 要訂閱的……他到底花了多少錢？下一支逼他講！追蹤 Jess學AI！」<br>*How much did he spend on AI? Next video.* | 斜眼看鏡頭外的老公；右下開箱 logo |
 
 ---
 
@@ -87,10 +87,10 @@
 
 **標題（已定）**：「完全不懂 AI 的我，打一句話就改了老公幫我做的片頭！？」
 
-- **YouTube Shorts**　說明：我老公說這個片頭是 AI 寫程式做的，沒用剪輯軟體、沒買素材。完全不懂 AI 的我也試了一句……他到底花多少錢訂閱 AI？下一支逼他講 👇 #AI問我就對了 #AI新手 #AI教學 #片頭 #YouTube新手
-- **Facebook**：「頻道叫『AI問我就對了』，但我其實完全不懂 AI 😅 老公說片頭是 AI 寫程式做的，我不信，就自己試了一句。結果在影片裡！」 #AI問我就對了 #AI新手
-- **Instagram**：「AI 小白第一次動手 🎬 打一句話就改片頭？」 #AI問我就對了 #AI新手 #AI工具 #片頭
-- **TikTok**：「完全不懂 AI，打一句話改片頭 👀」 #AI問我就對了 #AI新手 #AI #科技小知識
+- **YouTube Shorts**　說明：我老公說這個片頭是 AI 寫程式做的，沒用剪輯軟體、沒買素材。完全不懂 AI 的我也試了一句……他到底花多少錢訂閱 AI？下一支逼他講 👇 #Jess學AI #AI新手 #AI教學 #片頭 #YouTube新手
+- **Facebook**：「頻道叫「Jess學AI」，因為我真的完全不懂 AI 😅 老公說片頭是 AI 寫程式做的，我不信，就自己試了一句。結果在影片裡！」 #Jess學AI #AI新手
+- **Instagram**：「AI 小白第一次動手 🎬 打一句話就改片頭？」 #Jess學AI #AI新手 #AI工具 #片頭
+- **TikTok**：「完全不懂 AI，打一句話改片頭 👀」 #Jess學AI #AI新手 #AI #科技小知識
 
 **AI 內容標示**：片頭是程式畫的動畫，不是 AI 生成的逼真畫面 → 依頻道規則不用勾。⚠️ 各平台定義可能不同，上傳時看一下說明。
 

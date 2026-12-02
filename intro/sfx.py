@@ -33,9 +33,13 @@ out += 0.35 * np.sin(2 * np.pi * 170 * t) * env(2.1, 0.18)
 out += 0.6 * np.sin(2 * np.pi * (48 + 30 * np.exp(-8 * np.clip(t - 2.95, 0, None))) * t) * env(2.95, 1.3, curve=4)
 out += 0.35 * rng.standard_normal(len(t)) * env(2.95, 0.35, curve=8)
 
-# 5. 逐字彈出（6 下）3.4 + 0.07i 秒
-for i in range(6):
+# 5. 逐字彈出（3 下：Jess／學／AI）3.4 + 0.07i 秒
+for i in range(3):
     out += 0.18 * np.sin(2 * np.pi * (700 + 60 * i) * t) * env(3.4 + i * 0.07, 0.08)
+
+# 5b. 「新手」貼紙貼上「啪」約 3.58 秒
+out += 0.22 * rng.standard_normal(len(t)) * env(3.58, 0.05, curve=10)
+out += 0.15 * np.sin(2 * np.pi * 1100 * t) * env(3.58, 0.06)
 
 # 6. 反光閃爍聲 4.15–4.65 秒
 sh = np.clip((t - 4.15) / 0.5, 0, 1) * (t < 4.65) * np.sin(np.pi * np.clip((t - 4.15) / 0.5, 0, 1))

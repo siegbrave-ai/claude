@@ -13,7 +13,7 @@ const BG = '#0E1116', TEAL = '#2EC4B6', ORANGE = '#FF7A1A', WHITE = '#F5F5F5';
 const FONT = '"WenQuanYi Zen Hei","Noto Sans TC",sans-serif';
 const PORTRAIT = H > W;
 // 「Jess」的特色樣式：?jess=0 一般白字；1 新手貼紙；2 霓虹空心；3 斜體簽名
-const JESS = +(new URLSearchParams(location.search).get('jess') || 0);
+const JESS = +(new URLSearchParams(location.search).get('jess') ?? 1);
 function drawJess(c, fs, k) {
   if (JESS === 1) {
     g.fillStyle = WHITE; g.fillText(c, 0, 0);
