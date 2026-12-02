@@ -12,6 +12,27 @@ const g = cv.getContext('2d');
 const BG = '#0E1116', TEAL = '#2EC4B6', ORANGE = '#FF7A1A', WHITE = '#F5F5F5';
 const FONT = '"WenQuanYi Zen Hei","Noto Sans TC",sans-serif';
 const PORTRAIT = H > W;
+// 「Jess」的特色樣式：?jess=0 一般白字；1 新手貼紙；2 霓虹空心；3 斜體簽名
+const JESS = +(new URLSearchParams(location.search).get('jess') || 0);
+function drawJess(c, fs, k) {
+  if (JESS === 1) {
+    g.fillStyle = WHITE; g.fillText(c, 0, 0);
+    const w = g.measureText(c).width;
+    g.save(); g.shadowBlur = 0; g.translate(w * .42, -fs * .62); g.rotate(-.18); g.scale(back(prog(k, .5, 1)) || 0, back(prog(k, .5, 1)) || 0);
+    g.font = `900 ${fs * .26}px ${FONT}`; const tw = g.measureText('新手').width + fs * .16;
+    g.fillStyle = ORANGE; g.beginPath(); g.roundRect(-tw / 2, -fs * .19, tw, fs * .38, fs * .08); g.fill();
+    g.fillStyle = BG; g.fillText('新手', 0, fs * .01); g.restore();
+  } else if (JESS === 2) {
+    g.lineWidth = fs * .035; g.strokeStyle = TEAL; g.shadowColor = TEAL; g.shadowBlur = 14 * S;
+    g.strokeText(c, 0, 0);
+  } else if (JESS === 3) {
+    g.save(); g.font = `italic 900 ${fs * .92}px "Inter Display","Inter",${FONT}`;
+    g.transform(1, 0, -.18, 1, 0, 0); g.fillStyle = WHITE; g.fillText(c, 0, 0); g.restore();
+    const w = g.measureText(c).width;
+    g.save(); g.shadowBlur = 0; g.strokeStyle = ORANGE; g.lineWidth = fs * .07; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(-w * .5, fs * .42); g.quadraticCurveTo(0, fs * .62, w * .55, fs * .34); g.stroke(); g.restore();
+  }
+}
 const S = PORTRAIT ? W / 1150 : Math.min(W / 1920, H / 1080);           // scale factor
 const cx = W / 2, cy = H / 2;
 
@@ -142,7 +163,7 @@ function render(t) {
         g.save(); g.translate(x + ws[i] / 2, y); g.scale(sc, sc); g.globalAlpha = Math.min(1, k * 2);
         const isAI = c === 'AI';
         g.shadowBlur = 50 * S; g.shadowColor = isAI ? ORANGE : 'rgba(46,196,182,.8)';
-        g.fillStyle = isAI ? ORANGE : WHITE; g.fillText(c, 0, 0);
+        if (c === 'Jess' && JESS) drawJess(c, fs, k); else { g.fillStyle = isAI ? ORANGE : WHITE; g.fillText(c, 0, 0); }
         g.restore();
       }
       x += ws[i] + gap;
