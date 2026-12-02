@@ -21,11 +21,11 @@ SEG = [
     (4, f'{HERE}/assets/chat_a.mp4', 0, 3.9, CARD, f'{HERE}/audio/鏡4_老公.wav'),
     (5, f'{HERE}/assets/chat_b.mp4', 0, 1.8, CARD, 'silence'),
     (5, f'{RAW}/VID143602.mp4', 1.08, 5.65, CROP, None),
-    (6, f'{RAW}/VID143629.mp4', 0.34, 3.60, CROP, None),
+    (6, f'{HERE}/assets/code_sfx.mp4', 0, 3.26, FULL, ('raw', 'VID143629.mp4', 0.34)),  # 她低頭半閉眼 → 畫面換成音效程式碼，保留她的聲音
     (7, f'{RAW}/VID143812.mp4', 0.40, 5.55, CROP, None),
     (7, f'{HERE}/assets/chat_c.mp4', 0, 4.2, CARD, 'silence'),
     (7, f'{ROOT}/intro/intro_jess_vertical.mp4', 0, 5.0, FULL, None),
-    (7, f'{RAW}/VID150552.mp4', 7.40, 10.80, CROP.replace(':113:20', ':190:20'), None),  # 這段她坐得偏右
+    (7, f'{RAW}/VID150552.mp4', 7.40, 10.80, CROP.replace(':113:20', ':170:330'), None),  # 這段她坐得偏右、偏低
     (8, f'{RAW}/VID143847.mp4', 0.70, 4.18, CROP, None),
     (9, f'{RAW}/VID143928.mp4', 1.05, 5.85, CROP, None),
 ]
@@ -38,6 +38,8 @@ for i, (shot, src, s, e, vf, aud) in enumerate(SEG):
     inp = ['-ss', str(s), '-t', str(d), '-i', src]
     if aud == 'silence':
         inp += ['-f', 'lavfi', '-t', str(d), '-i', 'anullsrc=r=48000:cl=stereo']; amap = '1:a'
+    elif isinstance(aud, tuple):
+        inp += ['-ss', str(aud[2]), '-i', f'{RAW}/{aud[1]}']; amap = '1:a'
     elif aud:
         inp += ['-i', aud]; amap = '1:a'
     else:
