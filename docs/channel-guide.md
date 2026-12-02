@@ -25,7 +25,9 @@
 | 人设 | AI 完全新手（小白），替观众发问；问题越真越好，不背稿 |
 | 老公 | 镜头外出声回答，字幕标「👤 老公」；不露脸 |
 | 诚实规则 | 老公做的东西不说成 Jess 做的；Jess 亲手试的才说「我做的」 |
-| 片头 | 「Jess學AI」+「Jess」右上角橘色「新手」贴纸（`intro/intro.html`，`?jess=1` 默认）。她进步后可换贴纸 |
+| 片头（**固定，每支片都用**） | Short / Reels：`intro/intro_jess_vertical.mp4`；长片：`intro/intro_jess.mp4`。5 秒，含程序音效 + Jess 的「來，開箱！」（take5，4.08 秒）。12/2 定版 |
+| 片头来源 | 画面 `intro/intro.html`（`?jess=1` 新手贴纸）；音效 `intro/sfx.py`；混音 `intro/intro_sfx_voice.wav`。她进步后可把「新手」贴纸换掉再渲染 |
+| 旧片头 | `intro/intro_A*.mp4`（AI問我就對了）只当「改名前」素材，不再当片头 |
 | 隐私 | 只用昵称 Jess，不出现全名 |
 | 长期 | 一年后回看：记录 Jess 从小白开始的成长 |
 
