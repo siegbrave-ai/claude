@@ -25,3 +25,11 @@ Storyboard 每个镜头要包含：
 3. 等用户明确同意后才执行。
 
 版本数量默认设为 1（`generations_count: 1`）。工具默认会生成 2–4 个版本，额度会成倍增加，所以只有用户自己要求多个版本时，才可以生成多个。
+
+## Google Flow：Opus 规划，Sonnet 操作浏览器
+
+为了省 Claude 用量：
+- 主对话（Opus）只负责 storyboard、写 Flow 提示词、检查最后结果。
+- 所有在 Google Flow 里的浏览器操作（打开项目、贴提示词、设定选项、生成、下载）都交给 `flow-operator` 子代理（Sonnet）去做。
+- 交给它的时候，给它完整的镜头清单：镜号、确定好的提示词原文、模型（默认 Veo Fast）、比例、存档位置。
+- 主对话不要自己截图操作 Flow，只看 `flow-operator` 回报的文字结果，需要时才看个别画面。
